@@ -35,7 +35,7 @@ msgstr "Ρυθμίσεις"
 msgid "No Description"
 msgstr ""
 
-#: src/components/searchBox.ts:70
+#: src/components/searchBox.ts:69
 msgid "Type to search, Tab to cycle"
 msgstr ""
 
@@ -555,39 +555,39 @@ msgstr ""
 msgid "Wiggles the indicator on panel"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:406
+#: src/utils/panoItemFactory.ts:423
 msgid "Image Copied"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:407
+#: src/utils/panoItemFactory.ts:424
 msgid "Width: %spx, Height: %spx, Size: %s"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:411
+#: src/utils/panoItemFactory.ts:428
 msgid "Text Copied"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:413
+#: src/utils/panoItemFactory.ts:430
 msgid "Code Copied"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:415
+#: src/utils/panoItemFactory.ts:432
 msgid "Emoji Copied"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:423
+#: src/utils/panoItemFactory.ts:440
 msgid "Link Copied"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:443
+#: src/utils/panoItemFactory.ts:452
 msgid "Color Copied"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:450
+#: src/utils/panoItemFactory.ts:459
 msgid "File %s"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:451
+#: src/utils/panoItemFactory.ts:460
 msgid "There are %s file(s)"
 msgstr ""
 

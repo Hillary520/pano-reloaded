@@ -1,6 +1,6 @@
 import '@girs/gnome-shell/dist/extensions/global';
 
-import Cogl from '@girs/cogl-17';
+import Cogl from '@girs/cogl-18';
 import GdkPixbuf from '@girs/gdkpixbuf-2.0';
 import Gio from '@girs/gio-2.0';
 import GLib from '@girs/glib-2.0';
@@ -54,7 +54,7 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import yaml from 'highlight.js/lib/languages/yaml';
 import isUrl from 'is-url';
 import prettyBytes from 'pretty-bytes';
-import { validateHTMLColorHex, validateHTMLColorName, validateHTMLColorRgb } from 'validate-color';
+import validateColor from 'validate-color';
 
 hljs.registerLanguage('python', python);
 hljs.registerLanguage('markdown', markdown);
@@ -111,6 +111,9 @@ const SUPPORTED_LANGUAGES = [
 ];
 
 const debug = logger('pano-item-factory');
+
+const validateHTMLColorHex = (color: string): boolean =>
+  /^#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/i.test(color);
 
 const isValidUrl = (text: string) => {
   try {
@@ -238,11 +241,7 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
 
         return linkDbItem;
       }
-      if (
-        validateHTMLColorHex(trimmedValue) ||
-        validateHTMLColorRgb(trimmedValue) ||
-        validateHTMLColorName(trimmedValue)
-      ) {
+      if (validateColor(trimmedValue)) {
         return db.save({
           content: trimmedValue,
           copyDate: new Date(),
@@ -379,6 +378,24 @@ function converter(color: string): string | null {
   }
 }
 
+function pixbufColor(color: string): string | null {
+  const convertedColor = validateHTMLColorHex(color) ? color : converter(color);
+  if (!convertedColor || !validateHTMLColorHex(convertedColor)) {
+    return null;
+  }
+
+  const hex = convertedColor.slice(1);
+  if (hex.length === 3 || hex.length === 4) {
+    const expandedHex = hex
+      .split('')
+      .map((char) => `${char}${char}`)
+      .join('');
+    return `#${expandedHex}${hex.length === 3 ? 'ff' : ''}`;
+  }
+
+  return `#${hex}${hex.length === 6 ? 'ff' : ''}`;
+}
+
 export const removeItemResources = (ext: ExtensionBase, dbItem: DBItem) => {
   db.delete(dbItem.id);
   if (dbItem.itemType === 'LINK') {
@@ -428,15 +445,7 @@ const sendNotification = (ext: ExtensionBase, dbItem: DBItem) => {
   } else if (dbItem.itemType === 'COLOR') {
     // Create pixbuf from color
     const pixbuf = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, true, 8, 1, 1);
-    let color: string | null = null;
-    // check if content has alpha
-    if (dbItem.content.includes('rgba')) {
-      color = converter(dbItem.content);
-    } else if (validateHTMLColorRgb(dbItem.content)) {
-      color = `${converter(dbItem.content)}ff`;
-    } else if (validateHTMLColorHex(dbItem.content)) {
-      color = `${dbItem.content}ff`;
-    }
+    const color = pixbufColor(dbItem.content);
 
     if (color) {
       pixbuf.fill(parseInt(color.replace('#', '0x'), 16));

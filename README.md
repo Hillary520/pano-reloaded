@@ -1,13 +1,17 @@
-# ⚠️ This project is no longer maintained, as I have transitioned to Hyprland. Please consider using [Copyous - Clipboard Manager](https://github.com/boerdereinar/copyous) instead.
+# Pano Reloaded
 
 
-# <img width="32px" src="./io.elhan.Pano.svg" alt="Pano" /> Pano - Next-gen Clipboard Manager
+# <img width="32px" src="./io.elhan.Pano.svg" alt="Pano Reloaded" /> Pano Reloaded - Next-gen Clipboard Manager
 
 [![ts](https://badgen.net/badge/icon/typescript?icon=typescript&label)](#)
 [![opensource](https://badges.frapsoft.com/os/v1/open-source.png?v=103)](#)
-[![licence](https://badges.frapsoft.com/os/gpl/gpl.png?v=103)](https://github.com/oae/gnome-shell-pano/blob/master/LICENSE)
-[![latest](https://img.shields.io/github/v/release/oae/gnome-shell-pano)](https://github.com/oae/gnome-shell-pano/releases/latest)
-[![compare](https://img.shields.io/github/commits-since/oae/gnome-shell-pano/latest/master)](https://github.com/oae/gnome-shell-pano/compare)
+[![licence](https://badges.frapsoft.com/os/gpl/gpl.png?v=103)](https://github.com/hillary520/pano-reloaded/blob/main/LICENSE)
+[![latest](https://img.shields.io/github/v/release/hillary520/pano-reloaded)](https://github.com/hillary520/pano-reloaded/releases/latest)
+[![compare](https://img.shields.io/github/commits-since/hillary520/pano-reloaded/latest/main)](https://github.com/hillary520/pano-reloaded/compare)
+
+Pano Reloaded is a community fork of [Pano](https://github.com/oae/gnome-shell-pano), revived for GNOME Shell 50 after the original project became unmaintained. It keeps the same core clipboard manager experience while updating the extension for current GNOME Shell releases.
+
+The public extension UUID for this fork is `pano-reloaded@hillary520.github.io`.
 
 ![ss](https://i.imgur.com/k8owX1i.png)
 
@@ -87,19 +91,20 @@
 
 ### Legacy versions
 
-Since Gnome 45 we had to break compatibility with previous Gnome versions, these only receive critical bug / security fixes and are not maintained actively. See [here](https://github.com/oae/gnome-shell-pano/tree/legacy)
+Since GNOME 45 Pano had to break compatibility with previous GNOME versions. Those legacy releases only receive critical bug/security fixes and are not actively maintained upstream. See the original [legacy branch](https://github.com/oae/gnome-shell-pano/tree/legacy).
 
-- Gnome Shell 42
-- Gnome Shell 43
-- Gnome Shell 44
+- GNOME Shell 42
+- GNOME Shell 43
+- GNOME Shell 44
 
 ### Current version
 
-- Gnome Shell 45
-- Gnome Shell 46
-- Gnome Shell 47
-- Gnome Shell 48
-- Gnome Shell 49
+- GNOME Shell 45
+- GNOME Shell 46
+- GNOME Shell 47
+- GNOME Shell 48
+- GNOME Shell 49
+- GNOME Shell 50
 
 ## Installation
 
@@ -130,9 +135,9 @@ Since Gnome 45 we had to break compatibility with previous Gnome versions, these
     sudo zypper install libgda-6_0-sqlite typelib-1_0-Gda-6_0 typelib-1_0-GSound-1_0
     ```
 
-- You can install the extension from EGO
+- After Pano Reloaded is reviewed, you will be able to install it from GNOME Extensions. Until then, build it locally or install from a release ZIP.
 
-  [<img height="100" src="https://github.com/andyholmes/gnome-shell-extensions-badge/raw/master/get-it-on-ego.png">](https://extensions.gnome.org/extension/5278/pano/)
+  [<img height="100" src="https://github.com/andyholmes/gnome-shell-extensions-badge/raw/master/get-it-on-ego.png">](https://extensions.gnome.org/)
 
 ## Usage
 
@@ -175,8 +180,8 @@ busctl --user call org.gnome.Shell /io/elhan/Pano io.elhan.Pano show # shows pan
   - Clone the project
 
     ```sh
-    git clone https://github.com/oae/gnome-shell-pano.git
-    cd ./gnome-shell-pano
+    git clone https://github.com/hillary520/pano-reloaded.git
+    cd ./pano-reloaded
     ```
 
   - Install dependencies and build it
@@ -184,7 +189,7 @@ busctl --user call org.gnome.Shell /io/elhan/Pano io.elhan.Pano show # shows pan
     ```sh
     yarn install
     yarn build
-    ln -s "$PWD/dist" "$HOME/.local/share/gnome-shell/extensions/pano@elhan.io"
+    ln -s "$PWD/dist" "$HOME/.local/share/gnome-shell/extensions/pano-reloaded@hillary520.github.io"
     ```
 
   - During development you can use `yarn watch` command to keep generated code up-to-date.
