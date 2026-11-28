@@ -1,11 +1,11 @@
 import '@girs/gnome-shell/dist/extensions/global';
 
-import Clutter from '@girs/clutter-18';
+import Clutter from '@girs/clutter-51';
 import Gio from '@girs/gio-2.0';
 import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInternals';
 import GObject from '@girs/gobject-2.0';
-import Shell from '@girs/shell-18';
-import St from '@girs/st-18';
+import Shell from '@girs/shell-51';
+import St from '@girs/st-51';
 import { PanoItem } from '@pano/components/panoItem';
 import { SearchBox } from '@pano/components/searchBox';
 import { ClipboardContent, ClipboardManager } from '@pano/utils/clipboardManager';
@@ -14,6 +14,7 @@ import { ClipboardQueryBuilder, db, ItemType } from '@pano/utils/db';
 import { registerGObjectClass, SignalRepresentationType, SignalsDefinition } from '@pano/utils/gjs';
 import { createPanoItem, createPanoItemFromDb, removeItemResources } from '@pano/utils/panoItemFactory';
 import { getCurrentExtensionSettings } from '@pano/utils/shell';
+import { orientationCompatibility, setOrientationCompatibility } from '@pano/utils/shell_compatibility';
 import { isVertical } from '@pano/utils/ui';
 
 export type PanoScrollViewSignalType =
@@ -33,10 +34,22 @@ interface PanoScrollViewSignals extends SignalsDefinition<PanoScrollViewSignalTy
   'scroll-key-press': SignalRepresentationType<[GObject.GType<string>]>;
 }
 
+interface PanoScrollViewSignalSignatures extends St.ScrollView.SignalSignatures {
+  'scroll-focus-out': () => void;
+  'scroll-update-list': () => void;
+  'scroll-alt-press': () => void;
+  'scroll-tab-press': (hasShift: boolean) => void;
+  'scroll-backspace-press': () => void;
+  'scroll-key-press': (text: string) => void;
+}
+
 //TODO: the list member of St.BoxLayout are of type Clutter.Actor and we have to cast constantly from PanoItem to Clutter.Actor and reverse, fix that somehow
 
 @registerGObjectClass
 export class PanoScrollView extends St.ScrollView {
+  declare connect: GObject.SignalMethods<this, PanoScrollViewSignalSignatures>['connect'];
+  declare connect_after: GObject.SignalMethods<this, PanoScrollViewSignalSignatures>['connect_after'];
+  declare emit: GObject.SignalMethods<this, PanoScrollViewSignalSignatures>['emit'];
   static metaInfo: GObject.MetaInfo<Record<string, never>, Record<string, never>, PanoScrollViewSignals> = {
     GTypeName: 'PanoScrollView',
     Signals: {
@@ -80,14 +93,14 @@ export class PanoScrollView extends St.ScrollView {
     this.setScrollbarPolicy();
 
     this.list = new St.BoxLayout({
-      vertical: isVertical(this.settings.get_uint('window-position')),
+      ...orientationCompatibility(isVertical(this.settings.get_uint('window-position'))),
       xExpand: true,
       yExpand: true,
     });
 
     this.settings.connect('changed::window-position', () => {
       this.setScrollbarPolicy();
-      this.list.set_vertical(isVertical(this.settings.get_uint('window-position')));
+      setOrientationCompatibility(this.list, isVertical(this.settings.get_uint('window-position')));
     });
     scrollViewAddChild(this, this.list);
 

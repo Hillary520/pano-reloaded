@@ -1,9 +1,9 @@
-import Clutter from '@girs/clutter-18';
+import Clutter from '@girs/clutter-51';
 import Gio from '@girs/gio-2.0';
 import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInternals';
 import GObject from '@girs/gobject-2.0';
-import Shell from '@girs/shell-18';
-import St from '@girs/st-18';
+import Shell from '@girs/shell-51';
+import St from '@girs/st-51';
 import { ItemType } from '@pano/utils/db';
 import { registerGObjectClass, SignalRepresentationType, SignalsDefinition } from '@pano/utils/gjs';
 import { getPanoItemTypes, ICON_PACKS } from '@pano/utils/panoItemType';
@@ -24,8 +24,19 @@ interface SearchBoxSignals extends SignalsDefinition<SearchBoxSignalType> {
   'search-focus-out': Record<string, never>;
   'search-submit': Record<string, never>;
 }
+
+interface SearchBoxSignalSignatures extends St.BoxLayout.SignalSignatures {
+  'search-text-changed': (text: string, itemType: any, showFavorites: boolean) => void;
+  'search-item-select-shortcut': (index: number) => void;
+  'search-focus-out': () => void;
+  'search-submit': () => void;
+}
+
 @registerGObjectClass
 export class SearchBox extends St.BoxLayout {
+  declare connect: GObject.SignalMethods<this, SearchBoxSignalSignatures>['connect'];
+  declare connect_after: GObject.SignalMethods<this, SearchBoxSignalSignatures>['connect_after'];
+  declare emit: GObject.SignalMethods<this, SearchBoxSignalSignatures>['emit'];
   static metaInfo: GObject.MetaInfo<Record<string, never>, Record<string, never>, SearchBoxSignals> = {
     GTypeName: 'SearchBox',
     Signals: {
@@ -93,7 +104,7 @@ export class SearchBox extends St.BoxLayout {
       this.emitSearchTextChange();
     });
 
-    this.search.clutterText.connect('key-press-event', (_: St.Entry, event: Clutter.Event) => {
+    this.search.clutterText.connect('key-press-event', (_: Clutter.Text, event: Clutter.Event) => {
       if (
         event.get_key_symbol() === Clutter.KEY_Down ||
         (event.get_key_symbol() === Clutter.KEY_Right &&

@@ -1,11 +1,11 @@
-import Clutter from '@girs/clutter-18';
+import Clutter from '@girs/clutter-51';
 import Gio from '@girs/gio-2.0';
 import GLib from '@girs/glib-2.0';
 import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInternals';
 import GObject from '@girs/gobject-2.0';
 import Graphene from '@girs/graphene-1.0';
-import Shell from '@girs/shell-18';
-import St from '@girs/st-18';
+import Shell from '@girs/shell-51';
+import St from '@girs/st-51';
 import { PanoItemHeader } from '@pano/components/panoItemHeader';
 import { ClipboardManager } from '@pano/utils/clipboardManager';
 import { DBItem } from '@pano/utils/db';
@@ -23,8 +23,17 @@ interface PanoItemSignals extends SignalsDefinition<PanoItemSignalType> {
   'on-favorite': SignalRepresentationType<[GObject.GType<string>]>;
 }
 
+interface PanoItemSignalSignatures extends St.BoxLayout.SignalSignatures {
+  activated: () => void;
+  'on-remove': (dbItem: string) => void;
+  'on-favorite': (dbItem: string) => void;
+}
+
 @registerGObjectClass
 export class PanoItem extends St.BoxLayout {
+  declare connect: GObject.SignalMethods<this, PanoItemSignalSignatures>['connect'];
+  declare connect_after: GObject.SignalMethods<this, PanoItemSignalSignatures>['connect_after'];
+  declare emit: GObject.SignalMethods<this, PanoItemSignalSignatures>['emit'];
   static metaInfo: GObject.MetaInfo<Record<string, never>, Record<string, never>, PanoItemSignals> = {
     GTypeName: 'PanoItem',
     Signals: {

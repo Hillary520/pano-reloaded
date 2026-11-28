@@ -1,9 +1,9 @@
-import Clutter from '@girs/clutter-18';
-import Cogl from '@girs/cogl-18';
+import Clutter from '@girs/clutter-51';
+import Cogl from '@girs/cogl-51';
 import GLib from '@girs/glib-2.0';
-import Meta from '@girs/meta-18';
-import Shell from '@girs/shell-18';
-import St from '@girs/st-18';
+import Meta from '@girs/meta-51';
+import Shell from '@girs/shell-51';
+import St from '@girs/st-51';
 
 // compatibility check functions for gnome-shell 48
 
@@ -32,6 +32,15 @@ export function orientationCompatibility(vertical: boolean): OrientationReturnTy
   }
 
   return { vertical: vertical };
+}
+
+export function setOrientationCompatibility(box: St.BoxLayout, vertical: boolean): void {
+  if (stOrientationIsSupported()) {
+    box.set_orientation(vertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL);
+    return;
+  }
+
+  (box as unknown as { set_vertical(vertical: boolean): void }).set_vertical(vertical);
 }
 
 const global = Shell.Global.get();

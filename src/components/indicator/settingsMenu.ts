@@ -1,4 +1,4 @@
-import Clutter from '@girs/clutter-18';
+import Clutter from '@girs/clutter-51';
 import Gio from '@girs/gio-2.0';
 import type { Extension } from '@girs/gnome-shell/dist/extensions/extension';
 import { Button as PanelMenuButton } from '@girs/gnome-shell/dist/ui/panelMenu';
@@ -9,7 +9,7 @@ import {
   PopupSwitchMenuItem,
 } from '@girs/gnome-shell/dist/ui/popupMenu';
 import GObject from '@girs/gobject-2.0';
-import St from '@girs/st-18';
+import St from '@girs/st-51';
 import { ClearHistoryDialog } from '@pano/components/indicator/clearHistoryDialog';
 import { registerGObjectClass, SignalRepresentationType, SignalsDefinition } from '@pano/utils/gjs';
 import { ICON_PACKS } from '@pano/utils/panoItemType';
@@ -23,10 +23,18 @@ interface SettingsMenuSignals extends SignalsDefinition<SettingsMenuSignalType> 
   'menu-state-changed': SignalRepresentationType<[GObject.GType<boolean>]>;
 }
 
+interface SettingsMenuSignalSignatures extends PanelMenuButton.SignalSignatures {
+  'item-selected': () => void;
+  'menu-state-changed': (state: boolean) => void;
+}
+
 const debug = logger('settings-menu');
 
 @registerGObjectClass
 export class SettingsMenu extends PanelMenuButton {
+  declare connect: GObject.SignalMethods<this, SettingsMenuSignalSignatures>['connect'];
+  declare connect_after: GObject.SignalMethods<this, SettingsMenuSignalSignatures>['connect_after'];
+  declare emit: GObject.SignalMethods<this, SettingsMenuSignalSignatures>['emit'];
   static metaInfo: GObject.MetaInfo<Record<string, never>, Record<string, never>, SettingsMenuSignals> = {
     GTypeName: 'SettingsButton',
     Signals: {

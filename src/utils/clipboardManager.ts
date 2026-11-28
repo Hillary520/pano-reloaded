@@ -2,9 +2,9 @@ import Gio from '@girs/gio-2.0';
 import GLib from '@girs/glib-2.0';
 import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInternals';
 import GObject from '@girs/gobject-2.0';
-import Meta from '@girs/meta-18';
-import Shell from '@girs/shell-18';
-import St from '@girs/st-18';
+import Meta from '@girs/meta-51';
+import Shell from '@girs/shell-51';
+import St from '@girs/st-51';
 import { registerGObjectClass, SignalRepresentationType } from '@pano/utils/gjs';
 import { debounce, getCurrentExtensionSettings, logger } from '@pano/utils/shell';
 
@@ -111,8 +111,15 @@ interface ClipboardManagerSignals {
   changed: SignalRepresentationType<[GObject.GType<GObject.Object>]>;
 }
 
+interface ClipboardManagerSignalSignatures extends GObject.Object.SignalSignatures {
+  changed: (content: ClipboardContent) => void;
+}
+
 @registerGObjectClass
 export class ClipboardManager extends GObject.Object {
+  declare connect: GObject.SignalMethods<this, ClipboardManagerSignalSignatures>['connect'];
+  declare connect_after: GObject.SignalMethods<this, ClipboardManagerSignalSignatures>['connect_after'];
+  declare emit: GObject.SignalMethods<this, ClipboardManagerSignalSignatures>['emit'];
   static metaInfo: GObject.MetaInfo<Record<string, never>, Record<string, never>, ClipboardManagerSignals> = {
     GTypeName: 'PanoClipboardManager',
     Signals: {

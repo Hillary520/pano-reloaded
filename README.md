@@ -9,7 +9,7 @@
 [![latest](https://img.shields.io/github/v/release/hillary520/pano-reloaded)](https://github.com/hillary520/pano-reloaded/releases/latest)
 [![compare](https://img.shields.io/github/commits-since/hillary520/pano-reloaded/latest/main)](https://github.com/hillary520/pano-reloaded/compare)
 
-Pano Reloaded is a community fork of [Pano](https://github.com/oae/gnome-shell-pano), revived for GNOME Shell 50 after the original project became unmaintained. It keeps the same core clipboard manager experience while updating the extension for current GNOME Shell releases.
+Pano Reloaded is a community fork of [Pano](https://github.com/oae/gnome-shell-pano), revived for GNOME Shell 50 and 51 after the original project became unmaintained. It keeps the same core clipboard manager experience while updating the extension for current GNOME Shell releases.
 
 The public extension UUID for this fork is `pano-reloaded@hillary520.github.io`.
 
@@ -105,6 +105,7 @@ Since GNOME 45 Pano had to break compatibility with previous GNOME versions. Tho
 - GNOME Shell 48
 - GNOME Shell 49
 - GNOME Shell 50
+- GNOME Shell 51
 
 ## Installation
 
