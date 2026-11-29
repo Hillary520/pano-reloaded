@@ -2,6 +2,7 @@ import Adw from '@girs/adw-1';
 import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInternals';
 import { DBLocationRow } from '@pano/prefs/general/dbLocation';
 import { HistoryLengthRow } from '@pano/prefs/general/historyLength';
+import { HistoryTtlRow } from '@pano/prefs/general/historyTtl';
 import { IncognitoShortcutRow } from '@pano/prefs/general/incognitoShortcutRow';
 import { KeepSearchEntryRow } from '@pano/prefs/general/keepSearchEntryOnHide';
 import { LinkPreviewsRow } from '@pano/prefs/general/linkPreviews';
@@ -27,6 +28,7 @@ export class GeneralGroup extends Adw.PreferencesGroup {
 
     this.add(new DBLocationRow(ext));
     this.add(new HistoryLengthRow(ext));
+    this.add(new HistoryTtlRow(ext));
     this.add(new ShortcutRow(ext));
     this.add(new IncognitoShortcutRow(ext));
     this.add(new SyncPrimaryRow(ext));

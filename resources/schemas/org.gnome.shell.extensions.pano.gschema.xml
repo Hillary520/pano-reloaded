@@ -96,6 +96,21 @@
         Excludes clipboard tracking for windows that has class name listed in here.
       </description>
     </key>
+    <key name="exclusion-regexes" type="as">
+      <default>[]</default>
+      <summary>Exclusion regex patterns</summary>
+      <description>
+        Excludes clipboard text items matching any regular expression in this list.
+      </description>
+    </key>
+    <key name="history-ttl-hours" type="i">
+      <range min="0" max="8760" />
+      <default>0</default>
+      <summary>Auto-expire history (hours)</summary>
+      <description>
+        Automatically remove non-favorite items older than this many hours. Set to 0 to disable.
+      </description>
+    </key>
     <key type="u" name="icon-pack">
       <range min="0" max="1"/>
       <default>0</default>

@@ -11,8 +11,9 @@ import { PanoWindow } from '@pano/containers/panoWindow';
 import { ClipboardContent, ClipboardManager, ContentType } from '@pano/utils/clipboardManager';
 import { db } from '@pano/utils/db';
 import { KeyManager } from '@pano/utils/keyManager';
+import { abortLinkSession } from '@pano/utils/linkParser';
 import {
-  debounceIds,
+  clearDebounceIds,
   deleteAppDirs,
   getCurrentExtensionSettings,
   getDbPath,
@@ -109,10 +110,8 @@ export default class PanoExtension extends Extension {
       this.clipboardChangedSignalId = null;
     }
 
-    debounceIds.forEach((debounceId) => {
-      GLib.Source.remove(debounceId);
-    });
-
+    clearDebounceIds();
+    abortLinkSession();
     removeVirtualKeyboard();
     removeSoundContext();
   }

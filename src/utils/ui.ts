@@ -13,7 +13,7 @@ import St from '@girs/st-51';
 import { gettext } from '@pano/utils/shell';
 
 import { addNotification, newMessageTraySource, newNotification } from './compatibility';
-import { setBytesCompat } from './shell_compatibility';
+import { setBytesCompat, shouldReduceMotion } from './shell_compatibility';
 
 const global = Shell.Global.get();
 
@@ -54,8 +54,12 @@ export const notify = (
   addNotification(source, notification);
 };
 
-export const wiggle = (actor: Clutter.Actor, { offset, duration, wiggleCount }: animationUtils.WiggleParams) =>
+export const wiggle = (actor: Clutter.Actor, { offset, duration, wiggleCount }: animationUtils.WiggleParams) => {
+  if (shouldReduceMotion()) {
+    return;
+  }
   animationUtils.wiggle(actor, { offset, duration, wiggleCount });
+};
 
 export const wm = main.wm;
 
@@ -65,10 +69,9 @@ export const getMonitorIndexForPointer = () => {
   const [x, y] = global.get_pointer();
   const monitors = getMonitors();
 
-  for (let i = 0; i <= monitors.length; i++) {
+  for (let i = 0; i < monitors.length; i++) {
     const monitor: Monitor | undefined | null = monitors[i];
 
-    //TODO: debug this issue, sometimes (around 20% of the time) monitor[1] (on my dual monitor setup) is undefined
     if (!monitor) {
       continue;
     }

@@ -70,7 +70,7 @@ export class FilePanoItem extends PanoItem {
 
     this.connect('activated', this.setClipboardContent.bind(this));
     this.setStyle();
-    this.fileItemSettings.connect('changed', this.setStyle.bind(this));
+    this.signals.connect(this.fileItemSettings, this.fileItemSettings.connect('changed', this.setStyle.bind(this)));
   }
 
   private setStyle() {

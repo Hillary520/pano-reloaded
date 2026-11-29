@@ -10,9 +10,9 @@ import { PanoScrollView } from '@pano/components/panoScrollView';
 import { SearchBox } from '@pano/components/searchBox';
 import { ClipboardManager } from '@pano/utils/clipboardManager';
 import { ItemType } from '@pano/utils/db';
-import { registerGObjectClass } from '@pano/utils/gjs';
+import { registerGObjectClass, SignalTracker } from '@pano/utils/gjs';
 import { getCurrentExtensionSettings } from '@pano/utils/shell';
-import { orientationCompatibility } from '@pano/utils/shell_compatibility';
+import { animationDuration, orientationCompatibility } from '@pano/utils/shell_compatibility';
 import { getAlignment, getMonitorConstraint, isVertical } from '@pano/utils/ui';
 
 @registerGObjectClass
@@ -21,6 +21,7 @@ export class PanoWindow extends St.BoxLayout {
   private searchBox: SearchBox;
   private monitorBox: MonitorBox;
   private settings: Gio.Settings;
+  private signals = new SignalTracker();
 
   constructor(ext: ExtensionBase, clipboardManager: ClipboardManager) {
     super({
@@ -40,35 +41,50 @@ export class PanoWindow extends St.BoxLayout {
     const themeContext = St.ThemeContext.get_for_stage(Shell.Global.get().get_stage());
 
     this.setWindowDimensions(themeContext.scaleFactor);
-    themeContext.connect('notify::scale-factor', () => {
-      this.setWindowDimensions(themeContext.scaleFactor);
-    });
-    this.settings.connect('changed::item-size', () => {
-      this.setWindowDimensions(themeContext.scaleFactor);
-    });
-    this.settings.connect('changed::window-position', () => {
-      this.setWindowDimensions(themeContext.scaleFactor);
-      this.setAlignment();
-    });
+    this.signals.connect(
+      themeContext,
+      themeContext.connect('notify::scale-factor', () => {
+        this.setWindowDimensions(themeContext.scaleFactor);
+      }),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::item-size', () => {
+        this.setWindowDimensions(themeContext.scaleFactor);
+      }),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::window-position', () => {
+        this.setWindowDimensions(themeContext.scaleFactor);
+        this.setAlignment();
+      }),
+    );
 
-    this.settings.connect('changed::window-background-color', () => {
-      if (this.settings.get_boolean('is-in-incognito')) {
-        this.set_style(
-          `background-color: ${this.settings.get_string('incognito-window-background-color')} !important;`,
-        );
-      } else {
-        this.set_style(`background-color: ${this.settings.get_string('window-background-color')}`);
-      }
-    });
-    this.settings.connect('changed::incognito-window-background-color', () => {
-      if (this.settings.get_boolean('is-in-incognito')) {
-        this.set_style(
-          `background-color: ${this.settings.get_string('incognito-window-background-color')} !important;`,
-        );
-      } else {
-        this.set_style(`background-color: ${this.settings.get_string('window-background-color')}`);
-      }
-    });
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::window-background-color', () => {
+        if (this.settings.get_boolean('is-in-incognito')) {
+          this.set_style(
+            `background-color: ${this.settings.get_string('incognito-window-background-color')} !important;`,
+          );
+        } else {
+          this.set_style(`background-color: ${this.settings.get_string('window-background-color')}`);
+        }
+      }),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::incognito-window-background-color', () => {
+        if (this.settings.get_boolean('is-in-incognito')) {
+          this.set_style(
+            `background-color: ${this.settings.get_string('incognito-window-background-color')} !important;`,
+          );
+        } else {
+          this.set_style(`background-color: ${this.settings.get_string('window-background-color')}`);
+        }
+      }),
+    );
     this.monitorBox = new MonitorBox();
     this.searchBox = new SearchBox(ext);
     this.scrollView = new PanoScrollView(ext, clipboardManager, this.searchBox);
@@ -80,17 +96,20 @@ export class PanoWindow extends St.BoxLayout {
     this.add_child(this.searchBox);
     this.add_child(this.scrollView);
 
-    this.settings.connect('changed::is-in-incognito', () => {
-      if (this.settings.get_boolean('is-in-incognito')) {
-        this.add_style_class_name('incognito');
-        this.set_style(
-          `background-color: ${this.settings.get_string('incognito-window-background-color')} !important;`,
-        );
-      } else {
-        this.remove_style_class_name('incognito');
-        this.set_style(`background-color: ${this.settings.get_string('window-background-color')}`);
-      }
-    });
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::is-in-incognito', () => {
+        if (this.settings.get_boolean('is-in-incognito')) {
+          this.add_style_class_name('incognito');
+          this.set_style(
+            `background-color: ${this.settings.get_string('incognito-window-background-color')} !important;`,
+          );
+        } else {
+          this.remove_style_class_name('incognito');
+          this.set_style(`background-color: ${this.settings.get_string('window-background-color')}`);
+        }
+      }),
+    );
 
     if (this.settings.get_boolean('is-in-incognito')) {
       this.add_style_class_name('incognito');
@@ -190,7 +209,7 @@ export class PanoWindow extends St.BoxLayout {
     this.searchBox.focus();
     this.ease({
       opacity: 255,
-      duration: 250,
+      duration: animationDuration(250),
       mode: Clutter.AnimationMode.EASE_OUT_QUAD,
     });
     this.monitorBox.open();
@@ -202,7 +221,7 @@ export class PanoWindow extends St.BoxLayout {
     this.monitorBox.close();
     this.ease({
       opacity: 0,
-      duration: 200,
+      duration: animationDuration(200),
       mode: Clutter.AnimationMode.EASE_OUT_QUAD,
       onComplete: () => {
         if (!this.settings.get_boolean('keep-search-entry')) {
@@ -225,6 +244,7 @@ export class PanoWindow extends St.BoxLayout {
   }
 
   override destroy(): void {
+    this.signals.disconnectAll();
     this.monitorBox.destroy();
     this.searchBox.destroy();
     this.scrollView.destroy();

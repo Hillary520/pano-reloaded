@@ -15,7 +15,7 @@
     "clean:schema": "rm -rf ./dist/schemas/*.compiled",
     "build:package": "yarn run build && rm -rf './dist/pano-reloaded@hillary520.github.io.zip' && cd ./dist && zip -qr 'pano-reloaded@hillary520.github.io.zip' .",
     "watch": "yarn run build && yarn run rollup -c --watch",
-    "test": "gjs -m scripts/runJasmine.js build/tests/db.test.js",
+    "test": "gjs -m scripts/runJasmine.js build/tests/db.test.js build/tests/linkParser.test.js build/tests/backup.test.js build/tests/privacy.test.js",
     "lint": "eslint src/",
     "shell:restart": "busctl --user call org.gnome.Shell /io/elhan/Pano io.elhan.Pano restart",
     "build-and-restart": "yarn run build && yarn run shell:restart",

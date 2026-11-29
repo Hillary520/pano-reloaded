@@ -6,13 +6,15 @@ import GObject from '@girs/gobject-2.0';
 import Graphene from '@girs/graphene-1.0';
 import Shell from '@girs/shell-51';
 import St from '@girs/st-51';
+import { EditItemDialog } from '@pano/components/editItemDialog';
 import { PanoItemHeader } from '@pano/components/panoItemHeader';
-import { ClipboardManager } from '@pano/utils/clipboardManager';
-import { DBItem } from '@pano/utils/db';
-import { registerGObjectClass, SignalRepresentationType, SignalsDefinition } from '@pano/utils/gjs';
+import { ClipboardContent, ClipboardManager, ContentType } from '@pano/utils/clipboardManager';
+import { db, DBItem } from '@pano/utils/db';
+import { registerGObjectClass, SignalRepresentationType, SignalsDefinition, SignalTracker } from '@pano/utils/gjs';
 import { getPanoItemTypes } from '@pano/utils/panoItemType';
+import { normalizePlainText } from '@pano/utils/privacy';
 import { getCurrentExtensionSettings } from '@pano/utils/shell';
-import { orientationCompatibility, setActorCursor } from '@pano/utils/shell_compatibility';
+import { addClickGesture, orientationCompatibility, setActorCursor } from '@pano/utils/shell_compatibility';
 import { getVirtualKeyboard, WINDOW_POSITIONS } from '@pano/utils/ui';
 
 export type PanoItemSignalType = 'on-remove' | 'on-favorite' | 'activated';
@@ -51,10 +53,13 @@ export class PanoItem extends St.BoxLayout {
 
   protected header: PanoItemHeader;
   private timeoutId: number | undefined;
+  protected ext: ExtensionBase;
   protected body: St.BoxLayout;
   protected clipboardManager: ClipboardManager;
   public dbItem: DBItem;
   protected settings: Gio.Settings;
+  protected signals = new SignalTracker();
+  protected hasClickGesture: boolean;
   private selected: boolean | null = null;
 
   constructor(ext: ExtensionBase, clipboardManager: ClipboardManager, dbItem: DBItem) {
@@ -68,10 +73,18 @@ export class PanoItem extends St.BoxLayout {
       trackHover: true,
     });
 
+    this.ext = ext;
     this.clipboardManager = clipboardManager;
     this.dbItem = dbItem;
 
     this.settings = getCurrentExtensionSettings(ext);
+    this.hasClickGesture = addClickGesture(
+      this,
+      { recognizeOnPress: false, requiredButton: Clutter.BUTTON_PRIMARY },
+      () => {
+        this.emit('activated');
+      },
+    );
 
     this.connect('key-focus-in', () => this.setSelected(true));
     this.connect('key-focus-out', () => this.setSelected(false));
@@ -89,46 +102,13 @@ export class PanoItem extends St.BoxLayout {
     });
 
     this.connect('activated', () => {
-      this.get_parent()?.get_parent()?.get_parent()?.hide();
-
-      if (this.dbItem.itemType === 'LINK' && this.settings.get_boolean('open-links-in-browser')) {
-        return;
-      }
-
-      if (this.settings.get_boolean('paste-on-select') && this.clipboardManager.isTracking) {
-        // See https://github.com/SUPERCILEX/gnome-clipboard-history/blob/master/extension.js#L606
-        this.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
-          getVirtualKeyboard().notify_keyval(
-            Clutter.get_current_event_time(),
-            Clutter.KEY_Control_L,
-            Clutter.KeyState.RELEASED,
-          );
-          getVirtualKeyboard().notify_keyval(
-            Clutter.get_current_event_time(),
-            Clutter.KEY_Control_L,
-            Clutter.KeyState.PRESSED,
-          );
-          getVirtualKeyboard().notify_keyval(Clutter.get_current_event_time(), Clutter.KEY_v, Clutter.KeyState.PRESSED);
-          getVirtualKeyboard().notify_keyval(
-            Clutter.get_current_event_time(),
-            Clutter.KEY_Control_L,
-            Clutter.KeyState.RELEASED,
-          );
-          getVirtualKeyboard().notify_keyval(
-            Clutter.get_current_event_time(),
-            Clutter.KEY_v,
-            Clutter.KeyState.RELEASED,
-          );
-          if (this.timeoutId) {
-            GLib.Source.remove(this.timeoutId);
-          }
-          this.timeoutId = undefined;
-          return GLib.SOURCE_REMOVE;
-        });
-      }
+      this.hideAndPaste(this.dbItem.itemType === 'LINK' && this.settings.get_boolean('open-links-in-browser'));
     });
 
-    this.header = new PanoItemHeader(ext, getPanoItemTypes(ext)[dbItem.itemType], dbItem.copyDate);
+    this.header = new PanoItemHeader(ext, getPanoItemTypes(ext)[dbItem.itemType], dbItem.copyDate, {
+      sourceApp: dbItem.sourceApp,
+      allowEdit: dbItem.itemType === 'TEXT' || dbItem.itemType === 'CODE',
+    });
     this.header.setFavorite(this.dbItem.isFavorite);
     this.header.connect('on-remove', () => {
       this.emit('on-remove', JSON.stringify(this.dbItem));
@@ -138,6 +118,11 @@ export class PanoItem extends St.BoxLayout {
     this.header.connect('on-favorite', () => {
       this.dbItem = { ...this.dbItem, isFavorite: !this.dbItem.isFavorite };
       this.emit('on-favorite', JSON.stringify(this.dbItem));
+      return Clutter.EVENT_PROPAGATE;
+    });
+
+    this.header.connect('on-edit', () => {
+      this.openEditDialog();
       return Clutter.EVENT_PROPAGATE;
     });
 
@@ -161,17 +146,84 @@ export class PanoItem extends St.BoxLayout {
 
     const themeContext = St.ThemeContext.get_for_stage(Shell.Global.get().get_stage());
 
-    themeContext.connect('notify::scale-factor', () => {
-      this.setBodyDimensions();
-    });
-    this.settings.connect('changed::item-size', () => {
-      this.setBodyDimensions();
-    });
-    this.settings.connect('changed::window-position', () => {
-      this.setBodyDimensions();
-    });
+    this.signals.connect(
+      themeContext,
+      themeContext.connect('notify::scale-factor', () => {
+        this.setBodyDimensions();
+      }),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::item-size', () => {
+        this.setBodyDimensions();
+      }),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::window-position', () => {
+        this.setBodyDimensions();
+      }),
+    );
 
     this.setBodyDimensions();
+  }
+
+  protected onContentUpdated(): void {}
+
+  private hideAndPaste(skipPaste = false): void {
+    this.get_parent()?.get_parent()?.get_parent()?.hide();
+
+    if (skipPaste) {
+      return;
+    }
+
+    if (this.settings.get_boolean('paste-on-select') && this.clipboardManager.isTracking) {
+      // See https://github.com/SUPERCILEX/gnome-clipboard-history/blob/master/extension.js#L606
+      this.timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+        getVirtualKeyboard().notify_keyval(
+          Clutter.get_current_event_time(),
+          Clutter.KEY_Control_L,
+          Clutter.KeyState.RELEASED,
+        );
+        getVirtualKeyboard().notify_keyval(
+          Clutter.get_current_event_time(),
+          Clutter.KEY_Control_L,
+          Clutter.KeyState.PRESSED,
+        );
+        getVirtualKeyboard().notify_keyval(Clutter.get_current_event_time(), Clutter.KEY_v, Clutter.KeyState.PRESSED);
+        getVirtualKeyboard().notify_keyval(
+          Clutter.get_current_event_time(),
+          Clutter.KEY_Control_L,
+          Clutter.KeyState.RELEASED,
+        );
+        getVirtualKeyboard().notify_keyval(Clutter.get_current_event_time(), Clutter.KEY_v, Clutter.KeyState.RELEASED);
+        if (this.timeoutId) {
+          GLib.Source.remove(this.timeoutId);
+        }
+        this.timeoutId = undefined;
+        return GLib.SOURCE_REMOVE;
+      });
+    }
+  }
+
+  private openEditDialog(): void {
+    if (this.dbItem.itemType !== 'TEXT' && this.dbItem.itemType !== 'CODE') {
+      return;
+    }
+    const dialog = new EditItemDialog(this.ext, this.dbItem.content, (updatedText: string) => {
+      const appSuffix = this.dbItem.sourceApp ? ` ${this.dbItem.sourceApp}` : '';
+      const saved = db.update({
+        ...this.dbItem,
+        content: updatedText,
+        matchValue: updatedText,
+        searchValue: `${updatedText}${appSuffix}`,
+      });
+      if (saved) {
+        this.dbItem = saved;
+        this.onContentUpdated();
+      }
+    });
+    dialog.open();
   }
 
   private setBodyDimensions() {
@@ -199,22 +251,46 @@ export class PanoItem extends St.BoxLayout {
     this.selected = selected;
   }
   override vfunc_key_press_event(event: Clutter.Event): boolean {
+    const symbol = event.get_key_symbol();
+    const state = event.get_state();
+    const isTextOrCode = this.dbItem.itemType === 'TEXT' || this.dbItem.itemType === 'CODE';
+
     if (
-      event.get_key_symbol() === Clutter.KEY_Return ||
-      event.get_key_symbol() === Clutter.KEY_ISO_Enter ||
-      event.get_key_symbol() === Clutter.KEY_KP_Enter
+      isTextOrCode &&
+      (((symbol === Clutter.KEY_C || symbol === Clutter.KEY_c) &&
+        (state & Clutter.ModifierType.CONTROL_MASK) !== 0 &&
+        (state & Clutter.ModifierType.SHIFT_MASK) !== 0) ||
+        ((symbol === Clutter.KEY_Return || symbol === Clutter.KEY_ISO_Enter || symbol === Clutter.KEY_KP_Enter) &&
+          (state & Clutter.ModifierType.MOD1_MASK) !== 0))
     ) {
+      this.clipboardManager.setContent(
+        new ClipboardContent({
+          type: ContentType.TEXT,
+          value: normalizePlainText(this.dbItem.content),
+        }),
+      );
+      this.hideAndPaste();
+      return Clutter.EVENT_STOP;
+    }
+
+    if (
+      isTextOrCode &&
+      (symbol === Clutter.KEY_E || symbol === Clutter.KEY_e) &&
+      state === Clutter.ModifierType.CONTROL_MASK
+    ) {
+      this.openEditDialog();
+      return Clutter.EVENT_STOP;
+    }
+
+    if (symbol === Clutter.KEY_Return || symbol === Clutter.KEY_ISO_Enter || symbol === Clutter.KEY_KP_Enter) {
       this.emit('activated');
       return Clutter.EVENT_STOP;
     }
-    if (event.get_key_symbol() === Clutter.KEY_Delete || event.get_key_symbol() === Clutter.KEY_KP_Delete) {
+    if (symbol === Clutter.KEY_Delete || symbol === Clutter.KEY_KP_Delete) {
       this.emit('on-remove', JSON.stringify(this.dbItem));
       return Clutter.EVENT_STOP;
     }
-    if (
-      (event.get_key_symbol() === Clutter.KEY_S || event.get_key_symbol() === Clutter.KEY_s) &&
-      event.get_state() === Clutter.ModifierType.CONTROL_MASK
-    ) {
+    if ((symbol === Clutter.KEY_S || symbol === Clutter.KEY_s) && state === Clutter.ModifierType.CONTROL_MASK) {
       this.dbItem = { ...this.dbItem, isFavorite: !this.dbItem.isFavorite };
       this.emit('on-favorite', JSON.stringify(this.dbItem));
       return Clutter.EVENT_STOP;
@@ -223,7 +299,7 @@ export class PanoItem extends St.BoxLayout {
   }
 
   override vfunc_button_release_event(event: Clutter.Event): boolean {
-    if (event.get_button() === 1) {
+    if (!this.hasClickGesture && event.get_button() === 1) {
       this.emit('activated');
       return Clutter.EVENT_STOP;
     }
@@ -232,7 +308,7 @@ export class PanoItem extends St.BoxLayout {
   }
 
   override vfunc_touch_event(event: Clutter.Event): boolean {
-    if (event.type() === Clutter.EventType.TOUCH_END) {
+    if (!this.hasClickGesture && event.type() === Clutter.EventType.TOUCH_END) {
       this.emit('activated');
       return Clutter.EVENT_STOP;
     }
@@ -240,6 +316,7 @@ export class PanoItem extends St.BoxLayout {
   }
 
   override destroy(): void {
+    this.signals.disconnectAll();
     if (this.timeoutId) {
       GLib.Source.remove(this.timeoutId);
       this.timeoutId = undefined;

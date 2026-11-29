@@ -128,3 +128,49 @@ export function setBytesCompat(
     (content as any as OldImageContent).set_bytes(data, pixel_format, width, height, row_stride);
   }
 }
+
+export function shouldReduceMotion(): boolean {
+  const stWithSettings = St as unknown as {
+    ReducedMotion?: { REDUCE?: unknown };
+    Settings?: { get(): { reducedMotion?: unknown; reduced_motion?: unknown } };
+  };
+  const reduceValue = stWithSettings.ReducedMotion?.REDUCE;
+  if (reduceValue === undefined || stWithSettings.Settings === undefined) {
+    return false;
+  }
+  const settings = stWithSettings.Settings.get();
+  const motion = settings.reducedMotion ?? settings.reduced_motion;
+  return motion === reduceValue;
+}
+
+export function animationDuration(defaultMs: number): number {
+  return shouldReduceMotion() ? 0 : defaultMs;
+}
+
+export interface ClickGestureOptions {
+  recognizeOnPress?: boolean;
+  requiredButton?: number;
+}
+
+export function addClickGesture(actor: Clutter.Actor, options: ClickGestureOptions, onRecognize: () => void): boolean {
+  const ClickGestureCtor = (Clutter as unknown as { ClickGesture?: new (props?: Record<string, unknown>) => any })
+    .ClickGesture;
+  if (!ClickGestureCtor) {
+    return false;
+  }
+
+  const props: Record<string, unknown> = {};
+  if (options.recognizeOnPress !== undefined) {
+    props['recognizeOnPress'] = options.recognizeOnPress;
+  }
+  if (options.requiredButton !== undefined) {
+    props['requiredButton'] = options.requiredButton;
+  }
+
+  const gesture = new ClickGestureCtor(props);
+  gesture.connect('recognize', () => {
+    onRecognize();
+  });
+  actor.add_action(gesture);
+  return true;
+}

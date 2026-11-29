@@ -153,7 +153,7 @@ const thirdPartyBuild = thirdParty.map((pkg) => {
   };
 });
 
-const testFiles = ['db.test'];
+const testFiles = ['db.test', 'linkParser.test', 'backup.test', 'privacy.test'];
 
 const testBuilds = testFiles.map((file) => {
   return {

@@ -20,12 +20,9 @@ export class ImagePanoItem extends PanoItem {
   private resolutionValue: St.Label;
   private sizeLabel: St.Label;
   private sizeValue: St.Label;
-  private ext: ExtensionBase;
 
   constructor(ext: ExtensionBase, clipboardManager: ClipboardManager, dbItem: DBItem) {
     super(ext, clipboardManager, dbItem);
-
-    this.ext = ext;
 
     this.body.add_style_class_name('pano-item-body-image');
 
@@ -104,7 +101,7 @@ export class ImagePanoItem extends PanoItem {
 
     this.connect('activated', this.setClipboardContent.bind(this));
     this.setStyle();
-    this.imageItemSettings.connect('changed', this.setStyle.bind(this));
+    this.signals.connect(this.imageItemSettings, this.imageItemSettings.connect('changed', this.setStyle.bind(this)));
   }
 
   private setStyle() {

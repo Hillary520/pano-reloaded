@@ -5,7 +5,7 @@ import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInte
 import GObject from '@girs/gobject-2.0';
 import Shell from '@girs/shell-51';
 import St from '@girs/st-51';
-import { registerGObjectClass, SignalsDefinition } from '@pano/utils/gjs';
+import { registerGObjectClass, SignalsDefinition, SignalTracker } from '@pano/utils/gjs';
 import { ICON_PACKS, IPanoItemType } from '@pano/utils/panoItemType';
 import { getCurrentExtensionSettings } from '@pano/utils/shell';
 import { orientationCompatibility } from '@pano/utils/shell_compatibility';
@@ -18,15 +18,17 @@ const langs = GLib.get_language_names_with_category('LC_MESSAGES').map(
 );
 const localeKey = Object.keys(dateLocale).find((key) => langs.includes(key));
 
-export type PanoItemHeaderSignalType = 'on-remove' | 'on-favorite';
+export type PanoItemHeaderSignalType = 'on-remove' | 'on-favorite' | 'on-edit';
 interface PanoItemHeaderSignals extends SignalsDefinition<PanoItemHeaderSignalType> {
   'on-remove': Record<string, never>;
   'on-favorite': Record<string, never>;
+  'on-edit': Record<string, never>;
 }
 
 interface PanoItemHeaderSignalSignatures extends St.BoxLayout.SignalSignatures {
   'on-remove': () => void;
   'on-favorite': () => void;
+  'on-edit': () => void;
 }
 
 type FormatOptions = {
@@ -34,6 +36,11 @@ type FormatOptions = {
   addSuffix?: boolean;
   locale?: Locale;
 };
+
+export interface PanoItemHeaderOptions {
+  sourceApp?: string | undefined;
+  allowEdit?: boolean;
+}
 
 @registerGObjectClass
 export class PanoItemHeader extends St.BoxLayout {
@@ -45,12 +52,14 @@ export class PanoItemHeader extends St.BoxLayout {
     Signals: {
       'on-remove': {},
       'on-favorite': {},
+      'on-edit': {},
     },
   };
 
   private dateUpdateIntervalId: any;
   private favoriteButton: St.Button;
   private settings: Gio.Settings;
+  private signals = new SignalTracker();
   private titleLabel: St.Label;
   private dateLabel: St.Label;
   actionContainer: St.BoxLayout;
@@ -58,7 +67,12 @@ export class PanoItemHeader extends St.BoxLayout {
   iconContainer: St.BoxLayout;
   itemType: IPanoItemType;
 
-  constructor(ext: ExtensionBase, itemType: IPanoItemType, date: Date) {
+  constructor(
+    ext: ExtensionBase,
+    itemType: IPanoItemType,
+    date: Date,
+    { sourceApp, allowEdit = false }: PanoItemHeaderOptions = {},
+  ) {
     super({
       styleClass: `pano-item-header pano-item-header-${itemType.classSuffix}`,
       ...orientationCompatibility(false),
@@ -79,9 +93,12 @@ export class PanoItemHeader extends St.BoxLayout {
 
     this.set_height(56 * themeContext.scaleFactor);
 
-    themeContext.connect('notify::scale-factor', () => {
-      this.set_height(56 * themeContext.scaleFactor);
-    });
+    this.signals.connect(
+      themeContext,
+      themeContext.connect('notify::scale-factor', () => {
+        this.set_height(56 * themeContext.scaleFactor);
+      }),
+    );
 
     const icon = new St.Icon({
       styleClass: 'pano-item-title-icon',
@@ -92,15 +109,18 @@ export class PanoItemHeader extends St.BoxLayout {
       ),
     });
     this.iconContainer.add_child(icon);
-    this.settings.connect('changed::icon-pack', () => {
-      icon.set_gicon(
-        Gio.icon_new_for_string(
-          `${ext.path}/icons/hicolor/scalable/actions/${ICON_PACKS[this.settings.get_uint('icon-pack')]}-${
-            itemType.iconPath
-          }`,
-        ),
-      );
-    });
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::icon-pack', () => {
+        icon.set_gicon(
+          Gio.icon_new_for_string(
+            `${ext.path}/icons/hicolor/scalable/actions/${ICON_PACKS[this.settings.get_uint('icon-pack')]}-${
+              itemType.iconPath
+            }`,
+          ),
+        );
+      }),
+    );
 
     this.titleLabel = new St.Label({
       text: itemType.title,
@@ -121,8 +141,13 @@ export class PanoItemHeader extends St.BoxLayout {
       }
     }
 
+    const formatHeaderSubtitle = () => {
+      const relativeDate = formatDistanceToNow(date, options);
+      return sourceApp ? `${relativeDate} · ${sourceApp}` : relativeDate;
+    };
+
     this.dateLabel = new St.Label({
-      text: formatDistanceToNow(date, options),
+      text: formatHeaderSubtitle(),
       styleClass: 'pano-item-date',
       xExpand: true,
       yExpand: true,
@@ -131,7 +156,7 @@ export class PanoItemHeader extends St.BoxLayout {
     });
 
     this.dateUpdateIntervalId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 60, () => {
-      this.dateLabel.set_text(formatDistanceToNow(date, options));
+      this.dateLabel.set_text(formatHeaderSubtitle());
 
       return GLib.SOURCE_CONTINUE;
     });
@@ -176,6 +201,22 @@ export class PanoItemHeader extends St.BoxLayout {
       return Clutter.EVENT_PROPAGATE;
     });
 
+    if (allowEdit) {
+      const editIcon = new St.Icon({
+        styleClass: 'pano-item-action-button-icon',
+        iconName: 'document-edit-symbolic',
+      });
+      const editButton = new St.Button({
+        styleClass: 'pano-item-action-button pano-item-edit-button',
+        child: editIcon,
+      });
+      editButton.connect('clicked', () => {
+        this.emit('on-edit');
+        return Clutter.EVENT_PROPAGATE;
+      });
+      this.actionContainer.add_child(editButton);
+    }
+
     this.actionContainer.add_child(this.favoriteButton);
     this.actionContainer.add_child(removeButton);
 
@@ -184,10 +225,22 @@ export class PanoItemHeader extends St.BoxLayout {
     this.add_child(this.actionContainer);
 
     this.setStyle();
-    this.settings.connect('changed::item-title-font-family', this.setStyle.bind(this));
-    this.settings.connect('changed::item-title-font-size', this.setStyle.bind(this));
-    this.settings.connect('changed::item-date-font-family', this.setStyle.bind(this));
-    this.settings.connect('changed::item-date-font-size', this.setStyle.bind(this));
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::item-title-font-family', this.setStyle.bind(this)),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::item-title-font-size', this.setStyle.bind(this)),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::item-date-font-family', this.setStyle.bind(this)),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::item-date-font-size', this.setStyle.bind(this)),
+    );
   }
 
   private setStyle() {
@@ -208,6 +261,7 @@ export class PanoItemHeader extends St.BoxLayout {
   }
 
   override destroy(): void {
+    this.signals.disconnectAll();
     if (this.dateUpdateIntervalId) {
       GLib.source_remove(this.dateUpdateIntervalId);
       this.dateUpdateIntervalId = null;

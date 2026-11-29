@@ -136,7 +136,7 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
         .withMatchValue(GLib.compute_checksum_for_bytes(GLib.ChecksumType.MD5, new GLib.Bytes(value)));
       break;
     case ContentType.TEXT:
-      queryBuilder.withItemTypes(['LINK', 'TEXT', 'CODE', 'COLOR', 'EMOJI']).withMatchValue(value).build();
+      queryBuilder.withItemTypes(['LINK', 'TEXT', 'CODE', 'COLOR', 'EMOJI']).withMatchValue(value);
       break;
     default:
       return null;
@@ -145,15 +145,18 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
   const result: DBItem[] = db.query(queryBuilder.build());
 
   if (getCurrentExtensionSettings(ext).get_boolean('play-audio-on-copy')) {
-    playAudio();
+    void playAudio();
   }
 
   if (result.length > 0) {
     return db.update({
       ...(result[0] as DBItem),
       copyDate: new Date(),
+      sourceApp: clip.sourceApp ?? result[0]?.sourceApp,
     });
   }
+
+  const appSearchSuffix = clip.sourceApp ? ` ${clip.sourceApp}` : '';
 
   switch (type) {
     case ContentType.FILE:
@@ -168,8 +171,9 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
             const items = f.split('://').filter((c) => !!c);
             return items[items.length - 1];
           })
-          .join('')}`,
+          .join('')}${appSearchSuffix}`,
         metaData: value.operation,
+        sourceApp: clip.sourceApp,
       });
     case ContentType.IMAGE:
       const checksum = GLib.compute_checksum_for_bytes(GLib.ChecksumType.MD5, new GLib.Bytes(value));
@@ -186,11 +190,13 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
         isFavorite: false,
         itemType: 'IMAGE',
         matchValue: checksum,
+        searchValue: clip.sourceApp,
         metaData: JSON.stringify({
           width,
           height,
           size: value.length,
         }),
+        sourceApp: clip.sourceApp,
       });
     case ContentType.TEXT:
       const trimmedValue = value.trim();
@@ -209,12 +215,13 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
           isFavorite: false,
           itemType: 'LINK',
           matchValue: trimmedValue,
-          searchValue: `${title}${description}${trimmedValue}`,
+          searchValue: `${title}${description}${trimmedValue}${appSearchSuffix}`,
           metaData: JSON.stringify({
             title: title ? encodeURI(title) : '',
             description: description ? encodeURI(description) : '',
             image: checksum ?? '',
           }),
+          sourceApp: clip.sourceApp,
         });
 
         if (linkPreviews && linkDbItem) {
@@ -230,12 +237,13 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
             isFavorite: false,
             itemType: 'LINK',
             matchValue: trimmedValue,
-            searchValue: `${title}${description}${trimmedValue}`,
+            searchValue: `${title}${description}${trimmedValue}${appSearchSuffix}`,
             metaData: JSON.stringify({
               title: title ? encodeURI(title) : '',
               description: description ? encodeURI(description) : '',
               image: checksum ?? '',
             }),
+            sourceApp: clip.sourceApp,
           });
         }
 
@@ -248,7 +256,8 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
           isFavorite: false,
           itemType: 'COLOR',
           matchValue: trimmedValue,
-          searchValue: trimmedValue,
+          searchValue: `${trimmedValue}${appSearchSuffix}`,
+          sourceApp: clip.sourceApp,
         });
       }
       const highlightResult = hljs.highlightAuto(trimmedValue.slice(0, 2000), SUPPORTED_LANGUAGES);
@@ -260,7 +269,8 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
             isFavorite: false,
             itemType: 'EMOJI',
             matchValue: trimmedValue,
-            searchValue: trimmedValue,
+            searchValue: `${trimmedValue}${appSearchSuffix}`,
+            sourceApp: clip.sourceApp,
           });
         } else {
           return db.save({
@@ -269,7 +279,8 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
             isFavorite: false,
             itemType: 'TEXT',
             matchValue: value,
-            searchValue: value,
+            searchValue: `${value}${appSearchSuffix}`,
+            sourceApp: clip.sourceApp,
           });
         }
       } else {
@@ -279,7 +290,8 @@ const findOrCreateDbItem = async (ext: ExtensionBase, clip: ClipboardContent): P
           isFavorite: false,
           itemType: 'CODE',
           matchValue: value,
-          searchValue: value,
+          searchValue: `${value}${appSearchSuffix}`,
+          sourceApp: clip.sourceApp,
         });
       }
     default:

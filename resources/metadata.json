@@ -1,9 +1,9 @@
 {
   "name": "Pano Reloaded - Clipboard Manager",
-  "description": "Next-gen clipboard manager for GNOME Shell. Pano Reloaded is a community fork of Pano with GNOME Shell 50 and 51 support.\n\nThis extension accesses clipboard contents to provide clipboard history, previews, favorites, search, and paste actions.\n\nYou need libgda and gsound for this extension to work.\n\nFedora: sudo dnf install libgda libgda-sqlite\nArch Linux: sudo pacman -S libgda6\nUbuntu/Debian: sudo apt install gir1.2-gda-5.0 gir1.2-gsound-1.0\nopenSUSE: sudo zypper install libgda-6_0-sqlite typelib-1_0-Gda-6_0 typelib-1_0-GSound-1_0",
+  "description": "Next-gen clipboard manager for GNOME Shell. Pano Reloaded is a community fork of Pano with GNOME Shell 50 and 51 support.\n\nThis extension accesses clipboard contents to provide clipboard history, previews, favorites, search, and paste actions.\n\nOptional recommended packages for SQLite storage and sound feedback (falls back to JSON storage if libgda is absent):\n\nFedora: sudo dnf install libgda libgda-sqlite\nArch Linux: sudo pacman -S libgda6\nUbuntu/Debian: sudo apt install gir1.2-gda-5.0 gir1.2-gsound-1.0\nopenSUSE: sudo zypper install libgda-6_0-sqlite typelib-1_0-Gda-6_0 typelib-1_0-GSound-1_0",
   "uuid": "pano-reloaded@hillary520.github.io",
   "gettext-domain": "pano@elhan.io",
-  "version": 1005,
+  "version": 1006,
   "donations": {
     "github": "hillary520"
   },

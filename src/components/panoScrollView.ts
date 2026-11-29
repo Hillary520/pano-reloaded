@@ -2,6 +2,7 @@ import '@girs/gnome-shell/dist/extensions/global';
 
 import Clutter from '@girs/clutter-51';
 import Gio from '@girs/gio-2.0';
+import GLib from '@girs/glib-2.0';
 import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInternals';
 import GObject from '@girs/gobject-2.0';
 import Shell from '@girs/shell-51';
@@ -11,10 +12,14 @@ import { SearchBox } from '@pano/components/searchBox';
 import { ClipboardContent, ClipboardManager } from '@pano/utils/clipboardManager';
 import { getScrollViewAdjustment, scrollViewAddChild } from '@pano/utils/compatibility';
 import { ClipboardQueryBuilder, db, ItemType } from '@pano/utils/db';
-import { registerGObjectClass, SignalRepresentationType, SignalsDefinition } from '@pano/utils/gjs';
+import { registerGObjectClass, SignalRepresentationType, SignalsDefinition, SignalTracker } from '@pano/utils/gjs';
 import { createPanoItem, createPanoItemFromDb, removeItemResources } from '@pano/utils/panoItemFactory';
 import { getCurrentExtensionSettings } from '@pano/utils/shell';
-import { orientationCompatibility, setOrientationCompatibility } from '@pano/utils/shell_compatibility';
+import {
+  animationDuration,
+  orientationCompatibility,
+  setOrientationCompatibility,
+} from '@pano/utils/shell_compatibility';
 import { isVertical } from '@pano/utils/ui';
 
 export type PanoScrollViewSignalType =
@@ -78,6 +83,8 @@ export class PanoScrollView extends St.ScrollView {
   private ext: ExtensionBase;
   private clipboardChangedSignalId: number | null = null;
   private clipboardManager: ClipboardManager;
+  private signals = new SignalTracker();
+  private ttlTimerId: number | null = null;
 
   constructor(ext: ExtensionBase, clipboardManager: ClipboardManager, searchBox: SearchBox) {
     super({
@@ -98,10 +105,13 @@ export class PanoScrollView extends St.ScrollView {
       yExpand: true,
     });
 
-    this.settings.connect('changed::window-position', () => {
-      this.setScrollbarPolicy();
-      setOrientationCompatibility(this.list, isVertical(this.settings.get_uint('window-position')));
-    });
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::window-position', () => {
+        this.setScrollbarPolicy();
+        setOrientationCompatibility(this.list, isVertical(this.settings.get_uint('window-position')));
+      }),
+    );
     scrollViewAddChild(this, this.list);
 
     const shouldFocusOut = (symbol: number) => {
@@ -177,8 +187,23 @@ export class PanoScrollView extends St.ScrollView {
       firstItem.emit('activated');
     }
 
-    this.settings.connect('changed::history-length', () => {
-      this.removeExcessiveItems();
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::history-length', () => {
+        this.removeExcessiveItems();
+      }),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::history-ttl-hours', () => {
+        this.removeExpiredItems();
+      }),
+    );
+
+    this.removeExpiredItems();
+    this.ttlTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 3600, () => {
+      this.removeExpiredItems();
+      return GLib.SOURCE_CONTINUE;
     });
 
     this.clipboardChangedSignalId = this.clipboardManager.connect(
@@ -280,6 +305,30 @@ export class PanoScrollView extends St.ScrollView {
     db.query(
       new ClipboardQueryBuilder().withFavorites(false).withLimit(-1, this.settings.get_int('history-length')).build(),
     ).forEach((dbItem) => {
+      removeItemResources(this.ext, dbItem);
+    });
+  }
+
+  private removeExpiredItems() {
+    const ttlHours = this.settings.get_int('history-ttl-hours');
+    if (ttlHours <= 0) {
+      return;
+    }
+
+    const cutoff = new Date(Date.now() - ttlHours * 3600_000);
+    const expiredDbItems = db.query(new ClipboardQueryBuilder().withFavorites(false).withOlderThan(cutoff).build());
+    if (expiredDbItems.length === 0) {
+      return;
+    }
+
+    const expiredIds = new Set(expiredDbItems.map((item) => item.id));
+    this.getItems().forEach((item) => {
+      if (expiredIds.has(item.dbItem.id)) {
+        this.removeItem(item);
+        item.destroy();
+      }
+    });
+    expiredDbItems.forEach((dbItem) => {
       removeItemResources(this.ext, dbItem);
     });
   }
@@ -444,7 +493,7 @@ export class PanoScrollView extends St.ScrollView {
     }
 
     adjustment.ease(value, {
-      duration: 150,
+      duration: animationDuration(150),
       mode: Clutter.AnimationMode.EASE_OUT_QUAD,
     });
   }
@@ -511,7 +560,7 @@ export class PanoScrollView extends St.ScrollView {
     adjustment.remove_transition('value');
 
     adjustment.ease(value, {
-      duration: 150,
+      duration: animationDuration(150),
       mode: Clutter.AnimationMode.EASE_OUT_QUAD,
     });
 
@@ -519,6 +568,11 @@ export class PanoScrollView extends St.ScrollView {
   }
 
   override destroy(): void {
+    this.signals.disconnectAll();
+    if (this.ttlTimerId !== null) {
+      GLib.Source.remove(this.ttlTimerId);
+      this.ttlTimerId = null;
+    }
     if (this.clipboardChangedSignalId) {
       this.clipboardManager.disconnect(this.clipboardChangedSignalId);
       this.clipboardChangedSignalId = null;

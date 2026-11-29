@@ -6,6 +6,7 @@ import Meta from '@girs/meta-51';
 import Shell from '@girs/shell-51';
 import St from '@girs/st-51';
 import { registerGObjectClass, SignalRepresentationType } from '@pano/utils/gjs';
+import { hasSensitiveMimeType, matchesExclusionRegex } from '@pano/utils/privacy';
 import { debounce, getCurrentExtensionSettings, logger } from '@pano/utils/shell';
 
 const global = Shell.Global.get();
@@ -16,7 +17,6 @@ const MimeType = {
   TEXT: ['text/plain', 'text/plain;charset=utf-8', 'UTF8_STRING'],
   IMAGE: ['image/png'],
   GNOME_FILE: ['x-special/gnome-copied-files'],
-  SENSITIVE: ['x-kde-passwordManagerHint'],
 } as const;
 
 export const enum ContentType {
@@ -55,10 +55,12 @@ export class ClipboardContent extends GObject.Object {
     GTypeName: 'ClipboardContent',
   };
   content: ClipboardContentType;
+  sourceApp?: string | undefined;
 
-  constructor(content: ClipboardContentType) {
+  constructor(content: ClipboardContentType, sourceApp?: string) {
     super();
     this.content = content;
+    this.sourceApp = sourceApp;
   }
 }
 
@@ -145,18 +147,34 @@ export class ClipboardManager extends GObject.Object {
     this.lastCopiedContent = null;
   }
 
+  private isExcludedText(content: ClipboardContent): boolean {
+    if (!this.settings.get_boolean('watch-exclusion-list')) {
+      return false;
+    }
+    if (content.content.type !== ContentType.TEXT) {
+      return false;
+    }
+    return matchesExclusionRegex(content.content.value, this.settings.get_strv('exclusion-regexes'));
+  }
+
+  private captureSourceApp(): string | undefined {
+    const wmClass = Shell.Global.get().display.focusWindow?.get_wm_class();
+    return wmClass && wmClass.trim().length > 0 ? wmClass : undefined;
+  }
+
   startTracking() {
     this.lastCopiedContent = null;
     this.isTracking = true;
     const primaryTracker = debounce(async () => {
       const result = await this.getContent(St.ClipboardType.PRIMARY);
-      if (!result) {
+      if (!result || this.isExcludedText(result)) {
         return;
       }
       if (compareClipboardContent(result.content, this.lastCopiedContent?.content)) {
         return;
       }
 
+      result.sourceApp = this.captureSourceApp();
       this.lastCopiedContent = result;
       this.emit('changed', result);
     }, 500);
@@ -182,13 +200,14 @@ export class ClipboardManager extends GObject.Object {
         if (selectionType === Meta.SelectionType.SELECTION_CLIPBOARD) {
           try {
             const result = await this.getContent(St.ClipboardType.CLIPBOARD);
-            if (!result) {
+            if (!result || this.isExcludedText(result)) {
               return;
             }
             if (compareClipboardContent(result.content, this.lastCopiedContent?.content)) {
               return;
             }
 
+            result.sourceApp = wmClass && wmClass.trim().length > 0 ? wmClass : undefined;
             this.lastCopiedContent = result;
             this.emit('changed', result);
           } catch (err) {
@@ -210,6 +229,7 @@ export class ClipboardManager extends GObject.Object {
   stopTracking() {
     if (this.selectionChangedId) {
       this.selection.disconnect(this.selectionChangedId);
+      this.selectionChangedId = undefined;
     }
     this.isTracking = false;
     this.lastCopiedContent = null;
@@ -254,7 +274,7 @@ export class ClipboardManager extends GObject.Object {
   private async getContent(clipboardType: St.ClipboardType): Promise<ClipboardContent | null> {
     return new Promise((resolve) => {
       const cbMimeTypes = this.clipboard.get_mimetypes(clipboardType);
-      if (this.haveMimeType(cbMimeTypes, MimeType.SENSITIVE)) {
+      if (hasSensitiveMimeType(cbMimeTypes)) {
         resolve(null);
         return;
       } else if (this.haveMimeType(cbMimeTypes, MimeType.GNOME_FILE)) {

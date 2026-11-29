@@ -51,7 +51,7 @@ export class ColorPanoItem extends PanoItem {
     this.body.add_child(colorContainer);
     this.connect('activated', this.setClipboardContent.bind(this));
     this.setStyle();
-    this.colorItemSettings.connect('changed', this.setStyle.bind(this));
+    this.signals.connect(this.colorItemSettings, this.colorItemSettings.connect('changed', this.setStyle.bind(this)));
   }
 
   private setStyle() {

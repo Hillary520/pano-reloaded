@@ -92,7 +92,7 @@ export class LinkPanoItem extends PanoItem {
 
     this.connect('activated', this.setClipboardContent.bind(this));
     this.setStyle();
-    this.linkItemSettings.connect('changed', this.setStyle.bind(this));
+    this.signals.connect(this.linkItemSettings, this.linkItemSettings.connect('changed', this.setStyle.bind(this)));
 
     const openLinkIcon = new St.Icon({
       iconName: 'web-browser-symbolic',
@@ -114,15 +114,18 @@ export class LinkPanoItem extends PanoItem {
       this.header.actionContainer.insert_child_at_index(openLinkButton, 0);
     }
 
-    this.settings.connect('changed::open-links-in-browser', () => {
-      if (this.header.actionContainer.get_child_at_index(0) === openLinkButton) {
-        this.header.actionContainer.remove_child(openLinkButton);
-      }
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::open-links-in-browser', () => {
+        if (this.header.actionContainer.get_child_at_index(0) === openLinkButton) {
+          this.header.actionContainer.remove_child(openLinkButton);
+        }
 
-      if (this.settings.get_boolean('open-links-in-browser')) {
-        this.header.actionContainer.insert_child_at_index(openLinkButton, 0);
-      }
-    });
+        if (this.settings.get_boolean('open-links-in-browser')) {
+          this.header.actionContainer.insert_child_at_index(openLinkButton, 0);
+        }
+      }),
+    );
   }
 
   private setStyle() {
@@ -161,11 +164,19 @@ export class LinkPanoItem extends PanoItem {
         value: this.dbItem.content,
       }),
     );
+
+    if (this.hasClickGesture && this.settings.get_boolean('open-links-in-browser')) {
+      const currentEvent = Clutter.get_current_event();
+      if (currentEvent && (currentEvent.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0) {
+        openLinkInBrowser(this.dbItem.content);
+      }
+    }
   }
 
   override vfunc_key_press_event(event: Clutter.Event): boolean {
     super.vfunc_key_press_event(event);
     if (
+      !this.hasClickGesture &&
       this.settings.get_boolean('open-links-in-browser') &&
       event.get_state() === Clutter.ModifierType.CONTROL_MASK &&
       (event.get_key_symbol() === Clutter.KEY_Return ||
@@ -181,6 +192,7 @@ export class LinkPanoItem extends PanoItem {
   override vfunc_button_release_event(event: Clutter.Event): boolean {
     super.vfunc_button_release_event(event);
     if (
+      !this.hasClickGesture &&
       event.get_button() === 1 &&
       event.get_state() === Clutter.ModifierType.CONTROL_MASK &&
       this.settings.get_boolean('open-links-in-browser')

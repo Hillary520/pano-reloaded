@@ -194,3 +194,8 @@
 .pano-monitor-box {
   background-color: transparent !important;
 }
+
+.pano-edit-dialog-entry {
+  min-width: 360px;
+  min-height: 96px;
+}

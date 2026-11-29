@@ -1,5 +1,6 @@
 import Adw from '@girs/adw-1';
 import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInternals';
+import { BackupRow } from '@pano/prefs/dangerZone/backupRow';
 import { ClearHistoryRow } from '@pano/prefs/dangerZone/clearHistory';
 import { SessionOnlyModeRow } from '@pano/prefs/dangerZone/sessionOnlyMode';
 import { registerGObjectClass } from '@pano/utils/gjs';
@@ -15,6 +16,7 @@ export class DangerZonePage extends Adw.PreferencesPage {
 
     const dangerZoneGroup = new Adw.PreferencesGroup();
     dangerZoneGroup.add(new SessionOnlyModeRow(ext));
+    dangerZoneGroup.add(new BackupRow(ext));
     dangerZoneGroup.add(new ClearHistoryRow(ext));
 
     this.add(dangerZoneGroup);

@@ -39,6 +39,18 @@ msgstr ""
 msgid "Are you sure you want to clear history?"
 msgstr ""
 
+#: src/prefs/general/historyTtl.ts:15
+msgid "Auto-Expire History (Hours)"
+msgstr ""
+
+#: src/prefs/general/historyTtl.ts:16
+msgid "Automatically remove non-favorite items older than this many hours (0 disables)"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:70
+msgid "Backup & Restore"
+msgstr ""
+
 #: src/prefs/customization/codeItemStyle.ts:42
 #: src/prefs/customization/emojiItemStyle.ts:42
 #: src/prefs/customization/fileItemStyle.ts:42
@@ -64,6 +76,7 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
+#: src/components/editItemDialog.ts:38
 #: src/components/indicator/clearHistoryDialog.ts:23
 msgid "Cancel"
 msgstr ""
@@ -111,7 +124,7 @@ msgid "Clear"
 msgstr ""
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:101
+#: src/components/indicator/settingsMenu.ts:115
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr ""
@@ -124,7 +137,7 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:430
+#: src/utils/panoItemFactory.ts:442
 msgid "Code Copied"
 msgstr ""
 
@@ -136,7 +149,7 @@ msgstr ""
 msgid "Color"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:452
+#: src/utils/panoItemFactory.ts:464
 msgid "Color Copied"
 msgstr ""
 
@@ -152,7 +165,7 @@ msgstr ""
 msgid "Customization"
 msgstr ""
 
-#: src/prefs/dangerZone/index.ts:12
+#: src/prefs/dangerZone/index.ts:13
 msgid "Danger Zone"
 msgstr ""
 
@@ -164,11 +177,15 @@ msgstr ""
 msgid "Default Icons"
 msgstr ""
 
+#: src/components/editItemDialog.ts:20
+msgid "Edit Item"
+msgstr ""
+
 #: src/utils/panoItemType.ts:9
 msgid "Emoji"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:432
+#: src/utils/panoItemFactory.ts:444
 msgid "Emoji Copied"
 msgstr ""
 
@@ -180,8 +197,24 @@ msgstr ""
 msgid "Emoji Size"
 msgstr ""
 
-#: src/prefs/general/exclusionGroup.ts:24
+#: src/prefs/general/exclusionGroup.ts:26
 msgid "Excluded Apps"
+msgstr ""
+
+#: src/prefs/general/exclusionGroup.ts:52
+msgid "Excluded Patterns (Regex)"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:82
+msgid "Export"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:71
+msgid "Export or import clipboard history and favorites as JSON"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:94
+msgid "Export Pano Backup"
 msgstr ""
 
 #: src/prefs/general/dbLocation.ts:79
@@ -192,7 +225,7 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:459
+#: src/utils/panoItemFactory.ts:471
 msgid "File %s"
 msgstr ""
 
@@ -204,7 +237,7 @@ msgstr ""
 msgid "General"
 msgstr ""
 
-#: src/prefs/general/generalGroup.ts:25
+#: src/prefs/general/generalGroup.ts:26
 msgid "General Options"
 msgstr ""
 
@@ -248,7 +281,7 @@ msgstr ""
 msgid "Image"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:423
+#: src/utils/panoItemFactory.ts:435
 msgid "Image Copied"
 msgstr ""
 
@@ -256,7 +289,15 @@ msgstr ""
 msgid "Image Item Style"
 msgstr ""
 
-#: src/components/indicator/settingsMenu.ts:67
+#: src/prefs/dangerZone/backupRow.ts:87
+msgid "Import"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:125
+msgid "Import Pano Backup"
+msgstr ""
+
+#: src/components/indicator/settingsMenu.ts:75
 msgid "Incognito Mode"
 msgstr ""
 
@@ -284,6 +325,11 @@ msgstr ""
 msgid "Item Title Font"
 msgstr ""
 
+#: src/prefs/dangerZone/backupRow.ts:126
+#: src/prefs/dangerZone/backupRow.ts:96
+msgid "JSON Files"
+msgstr ""
+
 #: src/prefs/general/keepSearchEntryOnHide.ts:15
 msgid "Keep Search Entry"
 msgstr ""
@@ -304,7 +350,7 @@ msgstr ""
 msgid "Link"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:440
+#: src/utils/panoItemFactory.ts:452
 msgid "Link Copied"
 msgstr ""
 
@@ -316,7 +362,7 @@ msgstr ""
 msgid "Link Previews"
 msgstr ""
 
-#: src/prefs/general/exclusionGroup.ts:17
+#: src/prefs/general/exclusionGroup.ts:19
 msgid "Manage Exclusions"
 msgstr ""
 
@@ -376,7 +422,11 @@ msgstr ""
 msgid "Pano"
 msgstr ""
 
-#: src/prefs/general/exclusionGroup.ts:25
+#: src/prefs/general/exclusionGroup.ts:53
+msgid "Pano will ignore copied text matching any regular expression below"
+msgstr ""
+
+#: src/prefs/general/exclusionGroup.ts:27
 msgid "Pano will stop tracking if any window from the list is focussed"
 msgstr ""
 
@@ -388,8 +438,16 @@ msgstr ""
 msgid "Play an Audio on Copy"
 msgstr ""
 
+#: src/prefs/general/exclusionGroup.ts:160
+msgid "Regular expression (e.g. ^ghp_[A-Za-z0-9]+$)"
+msgstr ""
+
 #: src/prefs/customization/commonStyleGroup.ts:36
 msgid "Right"
+msgstr ""
+
+#: src/components/editItemDialog.ts:44
+msgid "Save"
 msgstr ""
 
 #: src/prefs/customization/commonStyleGroup.ts:58
@@ -409,7 +467,7 @@ msgstr ""
 msgid "Session Only Mode"
 msgstr ""
 
-#: src/components/indicator/settingsMenu.ts:108
+#: src/components/indicator/settingsMenu.ts:122
 msgid "Settings"
 msgstr ""
 
@@ -433,7 +491,7 @@ msgstr ""
 msgid "Text"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:428
+#: src/utils/panoItemFactory.ts:440
 msgid "Text Copied"
 msgstr ""
 
@@ -441,7 +499,7 @@ msgstr ""
 msgid "Text Item Style"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:460
+#: src/utils/panoItemFactory.ts:472
 msgid "There are %s file(s)"
 msgstr ""
 
@@ -449,8 +507,12 @@ msgstr ""
 msgid "Top"
 msgstr ""
 
-#: src/components/searchBox.ts:69
+#: src/components/searchBox.ts:81
 msgid "Type to search, Tab to cycle"
+msgstr ""
+
+#: src/components/editItemDialog.ts:21
+msgid "Update the saved clipboard text"
 msgstr ""
 
 #: src/prefs/general/watchExclusions.ts:15
@@ -465,7 +527,7 @@ msgstr ""
 msgid "When enabled, Pano will not track clipboard from excluded apps"
 msgstr ""
 
-#: src/utils/panoItemFactory.ts:424
+#: src/utils/panoItemFactory.ts:436
 msgid "Width: %spx, Height: %spx, Size: %s"
 msgstr ""
 
@@ -481,7 +543,7 @@ msgstr ""
 msgid "Window Background Color"
 msgstr ""
 
-#: src/prefs/general/exclusionGroup.ts:54
+#: src/prefs/general/exclusionGroup.ts:82
 msgid "Window class name"
 msgstr ""
 

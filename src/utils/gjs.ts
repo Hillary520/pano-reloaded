@@ -32,3 +32,25 @@ export interface SignalRepresentationType<A extends any[]> {
 export type SignalsDefinition<T extends string> = {
   [key in T]: SignalRepresentationType<any> | Record<string, never>;
 };
+
+export interface Disconnectable {
+  disconnect(id: number): void;
+}
+
+export class SignalTracker {
+  private connections: Array<{ target: Disconnectable; id: number }> = [];
+
+  connect(target: Disconnectable, id: number): number {
+    this.connections.push({ target, id });
+    return id;
+  }
+
+  disconnectAll(): void {
+    for (const { target, id } of this.connections) {
+      if (id > 0) {
+        target.disconnect(id);
+      }
+    }
+    this.connections = [];
+  }
+}

@@ -1,7 +1,7 @@
 import Gio from '@girs/gio-2.0';
 import GLib from '@girs/glib-2.0';
 import type { ExtensionBase } from '@girs/gnome-shell/dist/extensions/sharedInternals';
-import GSound from '@girs/gsound-1.0';
+import type GSoundType from '@girs/gsound-1.0';
 
 export const logger =
   (prefix: string) =>
@@ -118,14 +118,16 @@ export const moveDbFile = (from: string, to: string) => {
     return;
   }
 
-  const oldDb = Gio.File.new_for_path(`${from}/pano.db`);
-  const newDb = Gio.File.new_for_path(`${to}/pano.db`);
-  if (oldDb.query_exists(null) && !newDb.query_exists(null)) {
-    const newDBParent = Gio.File.new_for_path(to);
-    if (!newDBParent.query_exists(null)) {
-      newDBParent.make_directory_with_parents(null);
+  for (const filename of ['pano.db', 'pano.json']) {
+    const oldDb = Gio.File.new_for_path(`${from}/${filename}`);
+    const newDb = Gio.File.new_for_path(`${to}/${filename}`);
+    if (oldDb.query_exists(null) && !newDb.query_exists(null)) {
+      const newDBParent = Gio.File.new_for_path(to);
+      if (!newDBParent.query_exists(null)) {
+        newDBParent.make_directory_with_parents(null);
+      }
+      oldDb.move(newDb, Gio.FileCopyFlags.ALL_METADATA, null, null);
     }
-    oldDb.move(newDb, Gio.FileCopyFlags.ALL_METADATA, null, null);
   }
 };
 
@@ -138,9 +140,11 @@ export const deleteAppDirs = async (ext: ExtensionBase): Promise<void> => {
   if (cachePath.query_exists(null)) {
     await deleteDirectory(cachePath);
   }
-  const dbPath = Gio.File.new_for_path(`${getDbPath(ext)}/pano.db`);
-  if (dbPath.query_exists(null)) {
-    dbPath.delete(null);
+  for (const filename of ['pano.db', 'pano.json']) {
+    const dbPath = Gio.File.new_for_path(`${getDbPath(ext)}/${filename}`);
+    if (dbPath.query_exists(null)) {
+      dbPath.delete(null);
+    }
   }
 };
 
@@ -168,10 +172,31 @@ export const loadInterfaceXML = (ext: ExtensionBase, iface: string): any => {
   return null;
 };
 
-let soundContext: null | GSound.Context = null;
+let soundContext: null | GSoundType.Context = null;
+let gsoundModule: null | typeof GSoundType = null;
+let gsoundLoadAttempted = false;
 
-export const playAudio = () => {
+async function getGSoundModule(): Promise<typeof GSoundType | null> {
+  if (!gsoundLoadAttempted) {
+    gsoundLoadAttempted = true;
+    try {
+      // @ts-expect-error external GI module resolved at runtime
+      const mod = (await import('gi://GSound?version=1.0')) as { default?: typeof GSoundType };
+      gsoundModule = mod.default ?? null;
+    } catch (_err) {
+      gsoundModule = null;
+    }
+  }
+  return gsoundModule;
+}
+
+export const playAudio = async () => {
   try {
+    const GSound = await getGSoundModule();
+    if (!GSound) {
+      return;
+    }
+
     if (!soundContext) {
       soundContext = new GSound.Context();
       soundContext.init(null);
@@ -179,9 +204,8 @@ export const playAudio = () => {
 
     const attr_event_id = GSound.ATTR_EVENT_ID;
 
-    //TODO: log this in a better way!
     if (attr_event_id == null) {
-      console.error("Can't use GSound.ATTR_EVENT_ID since it's null!");
+      debug("Can't use GSound.ATTR_EVENT_ID since it's null!");
       return;
     }
     soundContext.play_simple(
@@ -200,6 +224,17 @@ export const removeSoundContext = () => {
 };
 
 export let debounceIds: number[] = [];
+
+export const clearDebounceIds = (): void => {
+  for (const id of debounceIds) {
+    try {
+      GLib.Source.remove(id);
+    } catch (_err) {
+      // Source may already be removed
+    }
+  }
+  debounceIds = [];
+};
 
 export function debounce<T extends any[]>(func: (...args: T) => void | Promise<void>, wait: number) {
   let sourceId: null | number;

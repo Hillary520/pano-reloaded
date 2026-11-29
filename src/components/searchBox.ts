@@ -5,7 +5,7 @@ import GObject from '@girs/gobject-2.0';
 import Shell from '@girs/shell-51';
 import St from '@girs/st-51';
 import { ItemType } from '@pano/utils/db';
-import { registerGObjectClass, SignalRepresentationType, SignalsDefinition } from '@pano/utils/gjs';
+import { registerGObjectClass, SignalRepresentationType, SignalsDefinition, SignalTracker } from '@pano/utils/gjs';
 import { getPanoItemTypes, ICON_PACKS } from '@pano/utils/panoItemType';
 import { getCurrentExtensionSettings, gettext } from '@pano/utils/shell';
 import { orientationCompatibility, setActorCursor } from '@pano/utils/shell_compatibility';
@@ -58,6 +58,7 @@ export class SearchBox extends St.BoxLayout {
   private showFavorites = false;
   private settings: Gio.Settings;
   private ext: ExtensionBase;
+  private signals = new SignalTracker();
 
   constructor(ext: ExtensionBase) {
     super({
@@ -85,10 +86,13 @@ export class SearchBox extends St.BoxLayout {
       secondaryIcon: this.createSearchEntryIcon('starred-symbolic', 'search-entry-fav-icon'),
     });
 
-    themeContext.connect('notify::scale-factor', () => {
-      this.search.naturalWidth = 300 * themeContext.scaleFactor;
-      this.search.set_height(40 * themeContext.scaleFactor);
-    });
+    this.signals.connect(
+      themeContext,
+      themeContext.connect('notify::scale-factor', () => {
+        this.search.naturalWidth = 300 * themeContext.scaleFactor;
+        this.search.set_height(40 * themeContext.scaleFactor);
+      }),
+    );
 
     this.search.connect('primary-icon-clicked', () => {
       this.focus();
@@ -162,8 +166,34 @@ export class SearchBox extends St.BoxLayout {
     });
     this.add_child(this.search);
     this.setStyle();
-    this.settings.connect('changed::search-bar-font-family', this.setStyle.bind(this));
-    this.settings.connect('changed::search-bar-font-size', this.setStyle.bind(this));
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::search-bar-font-family', this.setStyle.bind(this)),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::search-bar-font-size', this.setStyle.bind(this)),
+    );
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::icon-pack', () => {
+        const panoItemTypes = getPanoItemTypes(this.ext);
+        if (null == this.currentIndex) {
+          this.search.set_primary_icon(this.createSearchEntryIcon('edit-find-symbolic', 'search-entry-icon'));
+        } else {
+          this.search.set_primary_icon(
+            this.createSearchEntryIcon(
+              Gio.icon_new_for_string(
+                `${this.ext.path}/icons/hicolor/scalable/actions/${ICON_PACKS[this.settings.get_uint('icon-pack')]}-${
+                  panoItemTypes[Object.keys(panoItemTypes)[this.currentIndex] as ItemType].iconPath
+                }`,
+              ),
+              'search-entry-icon',
+            ),
+          );
+        }
+      }),
+    );
   }
 
   private setStyle() {
@@ -199,23 +229,6 @@ export class SearchBox extends St.BoxLayout {
         ),
       );
     }
-
-    this.settings.connect('changed::icon-pack', () => {
-      if (null == this.currentIndex) {
-        this.search.set_primary_icon(this.createSearchEntryIcon('edit-find-symbolic', 'search-entry-icon'));
-      } else {
-        this.search.set_primary_icon(
-          this.createSearchEntryIcon(
-            Gio.icon_new_for_string(
-              `${this.ext.path}/icons/hicolor/scalable/actions/${ICON_PACKS[this.settings.get_uint('icon-pack')]}-${
-                panoItemTypes[Object.keys(panoItemTypes)[this.currentIndex] as ItemType].iconPath
-              }`,
-            ),
-            'search-entry-icon',
-          ),
-        );
-      }
-    });
 
     this.emitSearchTextChange();
   }
@@ -288,5 +301,10 @@ export class SearchBox extends St.BoxLayout {
 
   getText(): string {
     return this.search.text || '';
+  }
+
+  override destroy(): void {
+    this.signals.disconnectAll();
+    super.destroy();
   }
 }

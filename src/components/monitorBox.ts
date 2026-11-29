@@ -6,6 +6,7 @@ import GObject from '@girs/gobject-2.0';
 import Shell from '@girs/shell-51';
 import St from '@girs/st-51';
 import { registerGObjectClass } from '@pano/utils/gjs';
+import { addClickGesture } from '@pano/utils/shell_compatibility';
 
 interface MonitorBoxSignals {
   hide_window: Record<string, never>;
@@ -28,6 +29,7 @@ export class MonitorBox extends St.BoxLayout {
   };
 
   private _lightbox: Lightbox;
+  private hasClickGesture: boolean;
 
   constructor() {
     super({
@@ -38,10 +40,16 @@ export class MonitorBox extends St.BoxLayout {
       y: 0,
     });
 
-    this.connect('button-press-event', () => {
+    this.hasClickGesture = addClickGesture(this, { recognizeOnPress: true, requiredButton: 0 }, () => {
       this.emit('hide_window');
-      return Clutter.EVENT_STOP;
     });
+
+    if (!this.hasClickGesture) {
+      this.connect('button-press-event', () => {
+        this.emit('hide_window');
+        return Clutter.EVENT_STOP;
+      });
+    }
 
     const constraint = new Clutter.BindConstraint({
       source: Shell.Global.get().stage,
@@ -81,7 +89,7 @@ export class MonitorBox extends St.BoxLayout {
   }
 
   override vfunc_touch_event(event: Clutter.Event): boolean {
-    if (event.type() === Clutter.EventType.TOUCH_END) {
+    if (!this.hasClickGesture && event.type() === Clutter.EventType.TOUCH_END) {
       this.emit('hide_window');
       return Clutter.EVENT_STOP;
     }

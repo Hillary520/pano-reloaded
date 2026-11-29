@@ -9,6 +9,8 @@ import { getCurrentExtensionSettings, gettext } from '@pano/utils/shell';
 export class ExclusionGroup extends Adw.PreferencesGroup {
   private exclusionRow: Adw.ExpanderRow;
   private exclusionButton: Gtk4.Button;
+  private regexRow: Adw.ExpanderRow;
+  private regexButton: Gtk4.Button;
   private settings: Gio.Settings;
 
   constructor(ext: ExtensionBase) {
@@ -44,6 +46,32 @@ export class ExclusionGroup extends Adw.PreferencesGroup {
     savedWindowClasses.forEach((w) => this.exclusionRow.add_row(this.createExcludedApp(w)));
     if (savedWindowClasses.length > 0) {
       this.exclusionRow.set_expanded(true);
+    }
+
+    this.regexRow = new Adw.ExpanderRow({
+      title: _('Excluded Patterns (Regex)'),
+      subtitle: _('Pano will ignore copied text matching any regular expression below'),
+    });
+
+    this.regexButton = new Gtk4.Button({
+      iconName: 'list-add-symbolic',
+      cssClasses: ['flat'],
+      valign: Gtk4.Align.CENTER,
+      halign: Gtk4.Align.CENTER,
+    });
+
+    this.regexButton.connect('clicked', () => {
+      this.regexRow.set_expanded(true);
+      this.regexButton.set_sensitive(false);
+      this.regexRow.add_row(this.createRegexEntryRow(ext));
+    });
+
+    this.regexRow.add_suffix(this.regexButton);
+    this.add(this.regexRow);
+    const savedPatterns = this.settings.get_strv('exclusion-regexes');
+    savedPatterns.forEach((p) => this.regexRow.add_row(this.createExcludedRegex(p)));
+    if (savedPatterns.length > 0) {
+      this.regexRow.set_expanded(true);
     }
   }
 
@@ -117,6 +145,94 @@ export class ExclusionGroup extends Adw.PreferencesGroup {
       this.settings.set_strv(
         'exclusion-list',
         this.settings.get_strv('exclusion-list').filter((w) => w !== appClassName),
+      );
+    });
+
+    excludedRow.add_suffix(removeButton);
+
+    return excludedRow;
+  }
+
+  private createRegexEntryRow(ext: ExtensionBase): Adw.ActionRow {
+    const entryRow = new Adw.ActionRow();
+    const _ = gettext(ext);
+    const entry = new Gtk4.Entry({
+      placeholderText: _('Regular expression (e.g. ^ghp_[A-Za-z0-9]+$)'),
+      halign: Gtk4.Align.FILL,
+      valign: Gtk4.Align.CENTER,
+      hexpand: true,
+    });
+
+    entry.connect('map', () => {
+      entry.grab_focus();
+    });
+    entry.connect('changed', () => {
+      entry.remove_css_class('error');
+    });
+
+    const okButton = new Gtk4.Button({
+      cssClasses: ['flat'],
+      iconName: 'emblem-ok-symbolic',
+      valign: Gtk4.Align.CENTER,
+      halign: Gtk4.Align.CENTER,
+    });
+
+    okButton.connect('clicked', () => {
+      const pattern = entry.get_text()?.trim() ?? '';
+      if (!pattern) {
+        return;
+      }
+      try {
+        new RegExp(pattern);
+      } catch (_err) {
+        entry.add_css_class('error');
+        return;
+      }
+      this.regexRow.remove(entryRow);
+      this.regexRow.add_row(this.createExcludedRegex(pattern));
+      this.regexButton.set_sensitive(true);
+      this.settings.set_strv('exclusion-regexes', [...this.settings.get_strv('exclusion-regexes'), pattern]);
+    });
+
+    entry.connect('activate', () => {
+      okButton.emit('clicked');
+    });
+
+    const cancelButton = new Gtk4.Button({
+      cssClasses: ['flat'],
+      iconName: 'window-close-symbolic',
+      valign: Gtk4.Align.CENTER,
+      halign: Gtk4.Align.CENTER,
+    });
+
+    cancelButton.connect('clicked', () => {
+      this.regexRow.remove(entryRow);
+      this.regexButton.set_sensitive(true);
+    });
+
+    entryRow.add_prefix(entry);
+    entryRow.add_suffix(okButton);
+    entryRow.add_suffix(cancelButton);
+
+    return entryRow;
+  }
+
+  private createExcludedRegex(pattern: string): Adw.ActionRow {
+    const excludedRow = new Adw.ActionRow({
+      title: pattern,
+    });
+
+    const removeButton = new Gtk4.Button({
+      cssClasses: ['destructive-action'],
+      iconName: 'edit-delete-symbolic',
+      valign: Gtk4.Align.CENTER,
+      halign: Gtk4.Align.CENTER,
+    });
+    removeButton.connect('clicked', () => {
+      this.regexRow.remove(excludedRow);
+      this.settings.set_strv(
+        'exclusion-regexes',
+        this.settings.get_strv('exclusion-regexes').filter((p) => p !== pattern),
       );
     });
 

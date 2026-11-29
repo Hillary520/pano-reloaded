@@ -26,7 +26,11 @@ export class CodePanoItem extends PanoItem {
     this.body.add_child(this.label);
     this.connect('activated', this.setClipboardContent.bind(this));
     this.setStyle();
-    this.codeItemSettings.connect('changed', this.setStyle.bind(this));
+    this.signals.connect(this.codeItemSettings, this.codeItemSettings.connect('changed', this.setStyle.bind(this)));
+  }
+
+  protected override onContentUpdated(): void {
+    this.setStyle();
   }
 
   private setStyle() {

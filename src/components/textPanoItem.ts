@@ -28,7 +28,11 @@ export class TextPanoItem extends PanoItem {
 
     this.connect('activated', this.setClipboardContent.bind(this));
     this.setStyle();
-    this.textItemSettings.connect('changed', this.setStyle.bind(this));
+    this.signals.connect(this.textItemSettings, this.textItemSettings.connect('changed', this.setStyle.bind(this)));
+  }
+
+  protected override onContentUpdated(): void {
+    this.setStyle();
   }
 
   private setStyle() {

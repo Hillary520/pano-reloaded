@@ -45,7 +45,7 @@ export class EmojiPanoItem extends PanoItem {
     this.body.add_child(emojiContainer);
     this.connect('activated', this.setClipboardContent.bind(this));
     this.setStyle();
-    this.emojiItemSettings.connect('changed', this.setStyle.bind(this));
+    this.signals.connect(this.emojiItemSettings, this.emojiItemSettings.connect('changed', this.setStyle.bind(this)));
   }
 
   private setStyle() {

@@ -11,7 +11,7 @@ import {
 import GObject from '@girs/gobject-2.0';
 import St from '@girs/st-51';
 import { ClearHistoryDialog } from '@pano/components/indicator/clearHistoryDialog';
-import { registerGObjectClass, SignalRepresentationType, SignalsDefinition } from '@pano/utils/gjs';
+import { registerGObjectClass, SignalRepresentationType, SignalsDefinition, SignalTracker } from '@pano/utils/gjs';
 import { ICON_PACKS } from '@pano/utils/panoItemType';
 import { getCurrentExtensionSettings, gettext, logger } from '@pano/utils/shell';
 import { openExtensionPreferences, wiggle } from '@pano/utils/ui';
@@ -47,7 +47,7 @@ export class SettingsMenu extends PanelMenuButton {
   };
 
   private settings: Gio.Settings;
-  private incognitoChangeId: number | null;
+  private signals = new SignalTracker();
   private icon: St.Icon;
   private ext: Extension;
   private onToggle: () => void;
@@ -78,28 +78,34 @@ export class SettingsMenu extends PanelMenuButton {
       this.settings.set_boolean('is-in-incognito', item.state);
     });
 
-    this.incognitoChangeId = this.settings.connect('changed::is-in-incognito', () => {
-      const isInIncognito = this.settings.get_boolean('is-in-incognito');
-      switchMenuItem.setToggleState(isInIncognito);
-      this.icon.set_gicon(
-        Gio.icon_new_for_string(
-          `${this.ext.path}/icons/hicolor/scalable/actions/${
-            ICON_PACKS[this.settings.get_uint('icon-pack')]
-          }-indicator${isInIncognito ? '-incognito-symbolic' : '-symbolic'}.svg`,
-        ),
-      );
-    });
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::is-in-incognito', () => {
+        const isInIncognito = this.settings.get_boolean('is-in-incognito');
+        switchMenuItem.setToggleState(isInIncognito);
+        this.icon.set_gicon(
+          Gio.icon_new_for_string(
+            `${this.ext.path}/icons/hicolor/scalable/actions/${
+              ICON_PACKS[this.settings.get_uint('icon-pack')]
+            }-indicator${isInIncognito ? '-incognito-symbolic' : '-symbolic'}.svg`,
+          ),
+        );
+      }),
+    );
 
-    this.settings.connect('changed::icon-pack', () => {
-      const isInIncognito = this.settings.get_boolean('is-in-incognito');
-      this.icon.set_gicon(
-        Gio.icon_new_for_string(
-          `${this.ext.path}/icons/hicolor/scalable/actions/${
-            ICON_PACKS[this.settings.get_uint('icon-pack')]
-          }-indicator${isInIncognito ? '-incognito-symbolic' : '-symbolic'}.svg`,
-        ),
-      );
-    });
+    this.signals.connect(
+      this.settings,
+      this.settings.connect('changed::icon-pack', () => {
+        const isInIncognito = this.settings.get_boolean('is-in-incognito');
+        this.icon.set_gicon(
+          Gio.icon_new_for_string(
+            `${this.ext.path}/icons/hicolor/scalable/actions/${
+              ICON_PACKS[this.settings.get_uint('icon-pack')]
+            }-indicator${isInIncognito ? '-incognito-symbolic' : '-symbolic'}.svg`,
+          ),
+        );
+      }),
+    );
 
     if (this.menu instanceof PopupDummyMenu) {
       debug('error: menu us PopupDummyMenu, but it should be a normal menu!');
@@ -142,10 +148,7 @@ export class SettingsMenu extends PanelMenuButton {
   }
 
   override destroy() {
-    if (this.incognitoChangeId) {
-      this.settings.disconnect(this.incognitoChangeId);
-      this.incognitoChangeId = null;
-    }
+    this.signals.disconnectAll();
     super.destroy();
   }
 }

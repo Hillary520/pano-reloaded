@@ -3,17 +3,13 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "X-Generator: fill-pot-po/4.0.2\n"
 
-#: src/components/indicator/clearHistoryDialog.ts:23
-msgid "Cancel"
-msgstr "Annuler"
-
 #: src/components/indicator/clearHistoryDialog.ts:30
 #: src/prefs/dangerZone/clearHistory.ts:20
 msgid "Clear"
 msgstr "Vider"
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:101
+#: src/components/indicator/settingsMenu.ts:115
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr "Vider l’historique"
@@ -23,19 +19,36 @@ msgstr "Vider l’historique"
 msgid "Are you sure you want to clear history?"
 msgstr "Êtes-vous sûr de vouloir vider l’historique ?"
 
-#: src/components/indicator/settingsMenu.ts:67
+#: src/components/indicator/settingsMenu.ts:75
 msgid "Incognito Mode"
 msgstr "Mode incognito"
 
-#: src/components/indicator/settingsMenu.ts:108
+#: src/components/indicator/settingsMenu.ts:122
 msgid "Settings"
 msgstr "Paramètres"
+
+#: src/components/editItemDialog.ts:20
+msgid "Edit Item"
+msgstr ""
+
+#: src/components/editItemDialog.ts:21
+msgid "Update the saved clipboard text"
+msgstr ""
+
+#: src/components/editItemDialog.ts:38
+#: src/components/indicator/clearHistoryDialog.ts:23
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/components/editItemDialog.ts:44
+msgid "Save"
+msgstr ""
 
 #: src/components/linkPanoItem.ts:39
 msgid "No Description"
 msgstr "Aucune description"
 
-#: src/components/searchBox.ts:69
+#: src/components/searchBox.ts:81
 msgid "Type to search, Tab to cycle"
 msgstr "Taper pour rechercher, Tabulation pour trier"
 
@@ -389,11 +402,40 @@ msgstr "Changer le style de l’élément de texte"
 msgid "Text Item Style"
 msgstr "Style de l’élément de texte"
 
+#: src/prefs/dangerZone/backupRow.ts:70
+msgid "Backup & Restore"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:71
+msgid "Export or import clipboard history and favorites as JSON"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:82
+msgid "Export"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:87
+msgid "Import"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:94
+msgid "Export Pano Backup"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:125
+msgid "Import Pano Backup"
+msgstr ""
+
+#: src/prefs/dangerZone/backupRow.ts:126
+#: src/prefs/dangerZone/backupRow.ts:96
+msgid "JSON Files"
+msgstr ""
+
 #: src/prefs/dangerZone/clearHistory.ts:15
 msgid "Clears the clipboard database and cache"
 msgstr "Vider la base de données du presse-papiers et le cache"
 
-#: src/prefs/dangerZone/index.ts:12
+#: src/prefs/dangerZone/index.ts:13
 msgid "Danger Zone"
 msgstr "Zone à risque"
 
@@ -417,23 +459,35 @@ msgstr "Choisissez l’emplacement de la base de données Pano"
 msgid "Failed to select directory"
 msgstr "La sélection du répertoire a échouée"
 
-#: src/prefs/general/exclusionGroup.ts:17
+#: src/prefs/general/exclusionGroup.ts:19
 msgid "Manage Exclusions"
 msgstr "Gérer les exclusions"
 
-#: src/prefs/general/exclusionGroup.ts:24
+#: src/prefs/general/exclusionGroup.ts:26
 msgid "Excluded Apps"
 msgstr "Applications exclues"
 
-#: src/prefs/general/exclusionGroup.ts:25
+#: src/prefs/general/exclusionGroup.ts:27
 msgid "Pano will stop tracking if any window from the list is focussed"
 msgstr "Pano arrêtera le suivi si une fenêtre d’une application de la liste est focalisée"
 
-#: src/prefs/general/exclusionGroup.ts:54
+#: src/prefs/general/exclusionGroup.ts:52
+msgid "Excluded Patterns (Regex)"
+msgstr ""
+
+#: src/prefs/general/exclusionGroup.ts:53
+msgid "Pano will ignore copied text matching any regular expression below"
+msgstr ""
+
+#: src/prefs/general/exclusionGroup.ts:82
 msgid "Window class name"
 msgstr "Nom de la classe de la fenêtre"
 
-#: src/prefs/general/generalGroup.ts:25
+#: src/prefs/general/exclusionGroup.ts:160
+msgid "Regular expression (e.g. ^ghp_[A-Za-z0-9]+$)"
+msgstr ""
+
+#: src/prefs/general/generalGroup.ts:26
 msgid "General Options"
 msgstr "Options générales"
 
@@ -444,6 +498,14 @@ msgstr "Taille de l’historique"
 #: src/prefs/general/historyLength.ts:16
 msgid "You can limit your clipboard history length between 10 - 500"
 msgstr "Vous pouvez limiter la taille de l’historique du presse-papiers entre 10 et 500"
+
+#: src/prefs/general/historyTtl.ts:15
+msgid "Auto-Expire History (Hours)"
+msgstr ""
+
+#: src/prefs/general/historyTtl.ts:16
+msgid "Automatically remove non-favorite items older than this many hours (0 disables)"
+msgstr ""
 
 #: src/prefs/general/incognitoShortcutRow.ts:16
 msgid "Incognito Mode Shortcut"
@@ -555,39 +617,39 @@ msgstr "Oscillation de l’indicateur"
 msgid "Wiggles the indicator on panel"
 msgstr "Fait bouger l’indicateur sur le panneau"
 
-#: src/utils/panoItemFactory.ts:423
+#: src/utils/panoItemFactory.ts:435
 msgid "Image Copied"
 msgstr "Image copiée"
 
-#: src/utils/panoItemFactory.ts:424
+#: src/utils/panoItemFactory.ts:436
 msgid "Width: %spx, Height: %spx, Size: %s"
 msgstr "Largeur : %spx, Hauteur : %spx, Taille : %s"
 
-#: src/utils/panoItemFactory.ts:428
+#: src/utils/panoItemFactory.ts:440
 msgid "Text Copied"
 msgstr "Texte copié"
 
-#: src/utils/panoItemFactory.ts:430
+#: src/utils/panoItemFactory.ts:442
 msgid "Code Copied"
 msgstr "Code copié"
 
-#: src/utils/panoItemFactory.ts:432
+#: src/utils/panoItemFactory.ts:444
 msgid "Emoji Copied"
 msgstr "Émoji copié"
 
-#: src/utils/panoItemFactory.ts:440
+#: src/utils/panoItemFactory.ts:452
 msgid "Link Copied"
 msgstr "Lien copié"
 
-#: src/utils/panoItemFactory.ts:452
+#: src/utils/panoItemFactory.ts:464
 msgid "Color Copied"
 msgstr "Couleur copiée"
 
-#: src/utils/panoItemFactory.ts:459
+#: src/utils/panoItemFactory.ts:471
 msgid "File %s"
 msgstr "Fichier %s"
 
-#: src/utils/panoItemFactory.ts:460
+#: src/utils/panoItemFactory.ts:472
 msgid "There are %s file(s)"
 msgstr "Il y a %s fichier(s)"
 
