@@ -9,7 +9,7 @@ msgid "Clear"
 msgstr "Очистити"
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:115
+#: src/components/indicator/settingsMenu.ts:117
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr "Очистити історію"
@@ -19,11 +19,11 @@ msgstr "Очистити історію"
 msgid "Are you sure you want to clear history?"
 msgstr "Ви впевнені, що хочете очистити історію?"
 
-#: src/components/indicator/settingsMenu.ts:75
+#: src/components/indicator/settingsMenu.ts:77
 msgid "Incognito Mode"
 msgstr "Режим інкогніто"
 
-#: src/components/indicator/settingsMenu.ts:122
+#: src/components/indicator/settingsMenu.ts:124
 msgid "Settings"
 msgstr "Параметри"
 

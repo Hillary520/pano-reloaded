@@ -9,7 +9,7 @@ msgid "Clear"
 msgstr "Wyczyść"
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:115
+#: src/components/indicator/settingsMenu.ts:117
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr "Wyczyść Historię"
@@ -19,11 +19,11 @@ msgstr "Wyczyść Historię"
 msgid "Are you sure you want to clear history?"
 msgstr "Czy jesteś pewny, że chcesz wyczyścić historię?"
 
-#: src/components/indicator/settingsMenu.ts:75
+#: src/components/indicator/settingsMenu.ts:77
 msgid "Incognito Mode"
 msgstr "Tryb Incognito"
 
-#: src/components/indicator/settingsMenu.ts:122
+#: src/components/indicator/settingsMenu.ts:124
 msgid "Settings"
 msgstr "Ustawienia"
 

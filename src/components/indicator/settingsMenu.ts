@@ -14,6 +14,7 @@ import { ClearHistoryDialog } from '@pano/components/indicator/clearHistoryDialo
 import { registerGObjectClass, SignalRepresentationType, SignalsDefinition, SignalTracker } from '@pano/utils/gjs';
 import { ICON_PACKS } from '@pano/utils/panoItemType';
 import { getCurrentExtensionSettings, gettext, logger } from '@pano/utils/shell';
+import { addClickGesture } from '@pano/utils/shell_compatibility';
 import { openExtensionPreferences, wiggle } from '@pano/utils/ui';
 
 export type SettingsMenuSignalType = 'item-selected' | 'menu-state-changed';
@@ -51,6 +52,7 @@ export class SettingsMenu extends PanelMenuButton {
   private icon: St.Icon;
   private ext: Extension;
   private onToggle: () => void;
+  private hasClickGesture = false;
 
   constructor(ext: Extension, onClear: () => Promise<void>, onToggle: () => void) {
     const _ = gettext(ext);
@@ -125,6 +127,20 @@ export class SettingsMenu extends PanelMenuButton {
       });
       this.menu.addMenuItem(settingsItem);
     }
+
+    const defaultClickGesture = (this as unknown as { _clickGesture?: Clutter.Action })._clickGesture;
+    if (defaultClickGesture) {
+      this.remove_action(defaultClickGesture);
+      this.hasClickGesture = addClickGesture(this, { recognizeOnPress: true, requiredButton: 0 }, (button) => {
+        if (button === Clutter.BUTTON_SECONDARY) {
+          if (this.menu) {
+            this.menu.toggle();
+          }
+        } else {
+          this.onToggle();
+        }
+      });
+    }
   }
 
   animate() {
@@ -134,6 +150,10 @@ export class SettingsMenu extends PanelMenuButton {
   }
 
   override vfunc_event(event: Clutter.Event) {
+    if (this.hasClickGesture) {
+      return Clutter.EVENT_PROPAGATE;
+    }
+
     if (event.type() === Clutter.EventType.BUTTON_PRESS) {
       if ([Clutter.BUTTON_PRIMARY, Clutter.BUTTON_MIDDLE].includes(event.get_button())) {
         this.onToggle();
@@ -144,7 +164,11 @@ export class SettingsMenu extends PanelMenuButton {
       }
     }
 
-    return super.vfunc_event(event);
+    if (Object.prototype.hasOwnProperty.call(PanelMenuButton.prototype, 'vfunc_event')) {
+      return super.vfunc_event(event);
+    }
+
+    return Clutter.EVENT_PROPAGATE;
   }
 
   override destroy() {

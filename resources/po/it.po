@@ -9,7 +9,7 @@ msgid "Clear"
 msgstr "Cancella"
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:115
+#: src/components/indicator/settingsMenu.ts:117
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr "Cancella la cronologia"
@@ -19,11 +19,11 @@ msgstr "Cancella la cronologia"
 msgid "Are you sure you want to clear history?"
 msgstr "Sei sicuro di voler cancellare la cronologia?"
 
-#: src/components/indicator/settingsMenu.ts:75
+#: src/components/indicator/settingsMenu.ts:77
 msgid "Incognito Mode"
 msgstr "Modalità di navigazione in incognito"
 
-#: src/components/indicator/settingsMenu.ts:122
+#: src/components/indicator/settingsMenu.ts:124
 msgid "Settings"
 msgstr "Impostazioni"
 

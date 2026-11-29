@@ -152,7 +152,11 @@ export interface ClickGestureOptions {
   requiredButton?: number;
 }
 
-export function addClickGesture(actor: Clutter.Actor, options: ClickGestureOptions, onRecognize: () => void): boolean {
+export function addClickGesture(
+  actor: Clutter.Actor,
+  options: ClickGestureOptions,
+  onRecognize: (button: number) => void,
+): boolean {
   const ClickGestureCtor = (Clutter as unknown as { ClickGesture?: new (props?: Record<string, unknown>) => any })
     .ClickGesture;
   if (!ClickGestureCtor) {
@@ -169,7 +173,8 @@ export function addClickGesture(actor: Clutter.Actor, options: ClickGestureOptio
 
   const gesture = new ClickGestureCtor(props);
   gesture.connect('recognize', () => {
-    onRecognize();
+    const button = typeof gesture.get_button === 'function' ? gesture.get_button() : 0;
+    onRecognize(button);
   });
   actor.add_action(gesture);
   return true;

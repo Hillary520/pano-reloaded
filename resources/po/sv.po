@@ -9,7 +9,7 @@ msgid "Clear"
 msgstr "Klar"
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:115
+#: src/components/indicator/settingsMenu.ts:117
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr "Rensa historik"
@@ -19,11 +19,11 @@ msgstr "Rensa historik"
 msgid "Are you sure you want to clear history?"
 msgstr "Är du säker på att du vill rensa historiken?"
 
-#: src/components/indicator/settingsMenu.ts:75
+#: src/components/indicator/settingsMenu.ts:77
 msgid "Incognito Mode"
 msgstr "Inkognitoläge"
 
-#: src/components/indicator/settingsMenu.ts:122
+#: src/components/indicator/settingsMenu.ts:124
 msgid "Settings"
 msgstr "Inställningar"
 

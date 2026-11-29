@@ -9,7 +9,7 @@ msgid "Clear"
 msgstr "クリア"
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:115
+#: src/components/indicator/settingsMenu.ts:117
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr "履歴をクリア"
@@ -19,11 +19,11 @@ msgstr "履歴をクリア"
 msgid "Are you sure you want to clear history?"
 msgstr "履歴をクリアしてもよろしいですか?"
 
-#: src/components/indicator/settingsMenu.ts:75
+#: src/components/indicator/settingsMenu.ts:77
 msgid "Incognito Mode"
 msgstr "シークレットモード"
 
-#: src/components/indicator/settingsMenu.ts:122
+#: src/components/indicator/settingsMenu.ts:124
 msgid "Settings"
 msgstr "設定"
 

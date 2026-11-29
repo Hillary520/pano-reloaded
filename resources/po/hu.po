@@ -9,7 +9,7 @@ msgid "Clear"
 msgstr "Világos"
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:115
+#: src/components/indicator/settingsMenu.ts:117
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr "Előzmények törlése"
@@ -19,11 +19,11 @@ msgstr "Előzmények törlése"
 msgid "Are you sure you want to clear history?"
 msgstr "Biztos benne, hogy törölni szeretné a történelmet?"
 
-#: src/components/indicator/settingsMenu.ts:75
+#: src/components/indicator/settingsMenu.ts:77
 msgid "Incognito Mode"
 msgstr "Inkognitómód"
 
-#: src/components/indicator/settingsMenu.ts:122
+#: src/components/indicator/settingsMenu.ts:124
 msgid "Settings"
 msgstr "Beállítások"
 

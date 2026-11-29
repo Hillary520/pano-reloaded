@@ -9,7 +9,7 @@ msgid "Clear"
 msgstr "Claro"
 
 #: src/components/indicator/clearHistoryDialog.ts:35
-#: src/components/indicator/settingsMenu.ts:115
+#: src/components/indicator/settingsMenu.ts:117
 #: src/prefs/dangerZone/clearHistory.ts:14
 msgid "Clear History"
 msgstr "Limpar histórico"
@@ -19,11 +19,11 @@ msgstr "Limpar histórico"
 msgid "Are you sure you want to clear history?"
 msgstr "Tem certeza de que deseja limpar a história?"
 
-#: src/components/indicator/settingsMenu.ts:75
+#: src/components/indicator/settingsMenu.ts:77
 msgid "Incognito Mode"
 msgstr "Modo de navegação anónima"
 
-#: src/components/indicator/settingsMenu.ts:122
+#: src/components/indicator/settingsMenu.ts:124
 msgid "Settings"
 msgstr "Configurações"
 
